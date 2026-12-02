@@ -129,7 +129,8 @@ async function saveWheel(){
  try{
   await apiRequest("/api/wheel/save",{id:sessionId,participants:people,equalPoints});
   toast.textContent="تغییرات ذخیره شد.";
- }catch(error){toast.textContent=error.message;}
+  return true;
+ }catch(error){toast.textContent=error.message;return false;}
 }
 async function loadWheel(){
  try{
@@ -235,14 +236,14 @@ spinBtn.onclick=async()=>{
  if(people.length<2){toast.textContent="برای چرخش حداقل دو نفر لازمه.";return;}
  busy=true;spinBtn.disabled=true;toast.textContent="";result.textContent="در حال چرخش...";
  try{
-  await saveWheel();
+  if(!(await saveWheel()))throw new Error("ذخیره شرکت‌کننده‌ها ناموفق بود؛ دوباره تلاش کن.");
   const outcome=await apiRequest("/api/wheel/spin",{id:sessionId});
   await animateWinner(outcome.winnerIndex);
   result.textContent=outcome.winnerName;
   result.classList.remove("pulse");void result.offsetWidth;result.classList.add("pulse");
   sessionStatus="spun";toast.textContent="نتیجه در گروه اعلام شد.";
  }catch(error){toast.textContent=error.message;result.textContent="چرخش انجام نشد";}
- finally{busy=false;setEditorState();}
+ finally{busy=false;render();setEditorState();}
 };
 render();draw();loadWheel();
 </script>
