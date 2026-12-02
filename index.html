@@ -141,14 +141,22 @@ async function loadWheel(){
   equalPoints=wheel.equalPoints!==false;
   isCreator=!!wheel.isCreator;
   sessionStatus=wheel.status||"open";
-  if(sessionStatus==="spun"&&Number.isInteger(wheel.winnerIndex)){
-   rotation=targetRotationFor(wheel.winnerIndex);
-   result.textContent=wheel.winnerName||"";
+  const replayResult=sessionStatus==="spun"&&Number.isInteger(wheel.winnerIndex);
+  if(replayResult){
+   rotation=0;
+   result.textContent="در حال بازپخش چرخش...";
   }
   loaded=true;
   document.getElementById("equalToggle").textContent="پوینت همه برابر: "+(equalPoints?"روشن":"خاموش");
   render();draw();setEditorState();
-  if(!isCreator)toast.textContent="حالت مشاهده؛ فقط سازنده گردونه می‌تواند آن را تغییر دهد یا بچرخاند.";
+  if(replayResult){
+   await animateWinner(wheel.winnerIndex);
+   result.textContent=wheel.winnerName||people[wheel.winnerIndex]?.name||"";
+   result.classList.remove("pulse");void result.offsetWidth;result.classList.add("pulse");
+   toast.textContent="🏆 این نتیجه نهایی گردونه است؛ چرخش برای مشاهده بازپخش شد.";
+  }else if(!isCreator){
+   toast.textContent="حالت مشاهده؛ فقط سازنده گردونه می‌تواند آن را تغییر دهد یا بچرخاند.";
+  }
  }catch(error){
   toast.textContent=error.message;
   loaded=false;isCreator=false;setEditorState();
