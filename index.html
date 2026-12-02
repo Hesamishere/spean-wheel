@@ -197,7 +197,8 @@ function render(){
  document.getElementById('count').textContent=String(people.length).padStart(2,'0')+' / 50';
 }
 function normalizedPoints(){
- const raw=people.map(p=>equalPoints?1:Math.max(1,Number(p.weight)||1));
+ if(equalPoints)return people.map(()=>1);
+ const raw=people.map(p=>Math.max(1,Number(p.weight)||1));
  if(!raw.length)return [];
  const target=Math.max(scaleTotal,raw.length),sum=raw.reduce((a,b)=>a+b,0);
  const exact=raw.map(v=>v*target/sum),out=exact.map(Math.floor);
