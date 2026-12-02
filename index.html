@@ -150,8 +150,10 @@ async function loadWheel(){
   document.getElementById("equalToggle").textContent="پوینت همه برابر: "+(equalPoints?"روشن":"خاموش");
   render();draw();setEditorState();
   if(replayResult){
-   await animateWinner(wheel.winnerIndex);
-   result.textContent=wheel.winnerName||people[wheel.winnerIndex]?.name||"";
+   const savedWinner=wheel.winnerName||people[wheel.winnerIndex]?.name||"";
+   try{await animateWinner(wheel.winnerIndex);}
+   catch(error){console.warn("Wheel replay failed",error);}
+   result.textContent=savedWinner;
    result.classList.remove("pulse");void result.offsetWidth;result.classList.add("pulse");
    toast.textContent="🏆 این نتیجه نهایی گردونه است؛ چرخش برای مشاهده بازپخش شد.";
   }else if(!isCreator){
@@ -225,17 +227,43 @@ function targetRotationFor(winner){
 }
 function animateWinner(winner){
  return new Promise(resolve=>{
+  let settled=false,rafId=null,watchdog=null;
   const target=targetRotationFor(winner);
   const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
   const delta=(target-current+2*Math.PI)%(2*Math.PI)+2*Math.PI*(7+Math.floor(Math.random()*3));
   const start=rotation,duration=5600,begin=performance.now();
+  function finish(){
+   if(settled)return;
+   settled=true;
+   if(rafId!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(rafId);
+   if(watchdog!==null)clearTimeout(watchdog);
+   rotation=target;
+   try{draw();}catch(error){console.warn("Final wheel render failed",error);}
+   resolve();
+  }
   function ease(t){return 1-Math.pow(1-t,5);}
   function frame(now){
-   const t=Math.min(1,(now-begin)/duration);rotation=start+delta*ease(t);draw();
-   if(t<1)requestAnimationFrame(frame);
-   else{rotation=target;draw();resolve();}
+   if(settled)return;
+   try{
+    const t=Math.min(1,Math.max(0,(now-begin)/duration));
+    rotation=start+delta*ease(t);
+    draw();
+    if(t<1)rafId=requestAnimationFrame(frame);
+    else finish();
+   }catch(error){
+    console.warn("Wheel animation interrupted",error);
+    finish();
+   }
   }
-  requestAnimationFrame(frame);
+  // Safety net: the saved winner must be shown even if WebView animation frames stall.
+  watchdog=setTimeout(finish,8500);
+  try{
+   if(typeof requestAnimationFrame!=="function")finish();
+   else rafId=requestAnimationFrame(frame);
+  }catch(error){
+   console.warn("Animation API unavailable",error);
+   finish();
+  }
  });
 }
 spinBtn.onclick=async()=>{
