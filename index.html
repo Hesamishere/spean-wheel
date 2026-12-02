@@ -39,7 +39,7 @@ button:active{transform:translateY(1px)}
 .person{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center;background:#fafbf9;border:1px solid #edf0eb;border-radius:11px;padding:8px}
 .person-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#39433b}
 .weight-box{display:flex;align-items:center;gap:4px}
-.weight-box input{width:55px;padding:5px;text-align:center;font-size:12px}.weight-box input:disabled{opacity:.55;background:#eef1eb}
+.weight-box input{width:65px;padding:5px;text-align:center;font-size:12px}.weight-box input:disabled{opacity:.55;background:#eef1eb}
 .weight-box small{font-size:10px;color:#929b92}
 .remove{padding:2px 7px;background:#f9e9e9;color:#c45c61;font-size:16px;line-height:20px}
 .prob{font-size:10px;color:#929b92;margin-top:3px}
@@ -74,12 +74,17 @@ button:active{transform:translateY(1px)}
   <div class="import-row"><input id="bulk" type="text" placeholder="آرمان، نیما، علی ..."><button class="secondary" id="import">ثبت لیست</button></div>
   <div class="weight-head"><h2 style="margin:0">پوینت هر نفر</h2><span id="count">00 / 50</span></div>
   <p class="note">در حالت پوینت برابر، شانس همه یکسان است. حالت آزاد اجازه می‌دهد پوینت هر نفر را جداگانه تنظیم کنی.</p>
+  <label class="field-label" for="scaleTotal">مجموع پوینت‌ها (مقیاس نهایی)</label>
+  <select id="scaleTotal" style="width:100%;border:1px solid #dfe5dc;background:#fbfcfa;border-radius:10px;padding:10px 12px;font:500 13px 'Vazirmatn';color:var(--ink)">
+   <option value="10">۱۰ پوینت</option><option value="100" selected>۱۰۰ پوینت</option><option value="1000">۱٬۰۰۰ پوینت</option><option value="10000">۱۰٬۰۰۰ پوینت</option>
+  </select>
+  <p class="note">مقدار ورودی هر نفر دلخواه است؛ پوینت‌ها با حفظ نسبت شانس‌ها به مجموع انتخابی تبدیل می‌شوند.</p>
   <div class="people" id="people"></div>
   <div class="toast" id="toast" aria-live="polite"></div>
   <button id="equalToggle" class="secondary" type="button" style="width:100%;margin-top:13px">پوینت همه برابر: روشن</button>
   <button id="spin">چرخوندن گردونه</button>
   <div class="result"><small>برنده این دور</small><div id="result">منتظر شروع...</div></div>
-  <p class="note">حداقل ۲ و حداکثر ۵۰ نفر؛ در حالت آزاد پوینت هر نفر از ۱ تا ۱۰ قابل تنظیم است.</p>
+  <p class="note">حداقل ۲ و حداکثر ۵۰ نفر؛ مقدار خام پوینت هر نفر از ۱ تا یک میلیارد قابل تنظیم است.</p>
  </aside>
 </section>
 </main>
@@ -88,7 +93,7 @@ button:active{transform:translateY(1px)}
 const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
 const input=document.getElementById('newName'),bulk=document.getElementById('bulk'),peopleEl=document.getElementById('people');
 const result=document.getElementById('result'),toast=document.getElementById('toast'),spinBtn=document.getElementById('spin');
-let people=[],rotation=0,busy=false,equalPoints=true;
+let people=[],rotation=0,busy=false,equalPoints=true,scaleTotal=100;
 const tgApp=window.Telegram?.WebApp;
 if(tgApp){tgApp.ready();tgApp.expand();}
 function decodeStartParam(value){
@@ -118,7 +123,7 @@ async function apiRequest(path,body){
 }
 function setEditorState(){
  const editable=isCreator&&sessionStatus==="open";
- for(const id of ["newName","bulk","add","import","equalToggle"])document.getElementById(id).disabled=!editable;
+ for(const id of ["newName","bulk","add","import","equalToggle","scaleTotal"])document.getElementById(id).disabled=!editable;
  if(!editable&&!isCreator)document.getElementById("equalToggle").textContent="فقط سازنده گردونه می‌تواند ویرایش کند";
  spinBtn.disabled=!editable;
  if(sessionStatus==="spun")spinBtn.textContent="این گردونه چرخانده شده";
@@ -127,7 +132,7 @@ function setEditorState(){
 async function saveWheel(){
  if(!loaded||!isCreator||sessionStatus!=="open")return;
  try{
-  await apiRequest("/api/wheel/save",{id:sessionId,participants:people,equalPoints});
+  await apiRequest("/api/wheel/save",{id:sessionId,participants:people,equalPoints,scaleTotal});
   toast.textContent="تغییرات ذخیره شد.";
   return true;
  }catch(error){toast.textContent=error.message;return false;}
@@ -138,7 +143,7 @@ async function loadWheel(){
   const data=await apiRequest("/api/wheel/session?id="+encodeURIComponent(sessionId));
   const wheel=data.wheel;
   people=wheel.participants||[];
-  equalPoints=wheel.equalPoints!==false;
+  equalPoints=wheel.equalPoints!==false;\n  scaleTotal=Number(wheel.scaleTotal)||100;\n  document.getElementById("scaleTotal").value=String(scaleTotal);
   isCreator=!!wheel.isCreator;
   sessionStatus=wheel.status||"open";
   if(sessionStatus==="spun"&&Number.isInteger(wheel.winnerIndex)){
@@ -160,9 +165,9 @@ function draw(){
  const n=people.length;ctx.clearRect(0,0,900,900);
  ctx.beginPath();ctx.arc(cx,cy,r+14,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#e7ebe5';ctx.lineWidth=7;ctx.stroke();
  if(!n){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#f2f5ef';ctx.fill();ctx.fillStyle='#829080';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('اسم اضافه کن',cx,cy);return;}
- const total=people.reduce((s,p)=>s+(equalPoints?1:p.weight),0);let angle=rotation-Math.PI/2;
+ const weights=normalizedPoints();const total=weights.reduce((s,w)=>s+w,0);let angle=rotation-Math.PI/2;
  for(let i=0;i<n;i++){
-  const span=2*Math.PI*(equalPoints?1:people[i].weight)/total;
+  const span=2*Math.PI*weights[i]/total;
   ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+span);ctx.closePath();
   ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
   ctx.save();ctx.translate(cx,cy);ctx.rotate(angle+span/2);ctx.textAlign='center';ctx.textBaseline='middle';
@@ -182,8 +187,8 @@ function render(){
   const total=people.reduce((s,x)=>s+x.weight,0);chance.textContent=((equalPoints?1:p.weight)/(equalPoints?people.length:total)*100).toFixed(1)+'٪ احتمال';
   info.append(nm,chance);
   const weight=document.createElement('div');weight.className='weight-box';
-  const w=document.createElement('input');w.type='number';w.min='1';w.max='10';w.step='1';w.value=equalPoints?1:p.weight;w.disabled=equalPoints||!isCreator||sessionStatus!=="open";w.setAttribute('aria-label','پوینت شانس '+p.name);
-  w.addEventListener('change',()=>{p.weight=Math.max(1,Math.min(10,Math.round(Number(w.value)||1)));render();draw();saveWheel();});
+  const w=document.createElement('input');w.type='number';w.min='1';w.max='1000000000';w.step='1';w.value=equalPoints?1:p.weight;w.disabled=equalPoints||!isCreator||sessionStatus!=="open";w.setAttribute('aria-label','پوینت شانس '+p.name);
+  w.addEventListener('change',()=>{p.weight=Math.max(1,Math.min(1000000000,Math.round(Number(w.value)||1)));render();draw();saveWheel();});
   const unit=document.createElement('small');unit.textContent='point';weight.append(w,unit);
   const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='حذف '+p.name;del.disabled=!isCreator||sessionStatus!=="open";
   del.addEventListener('click',()=>{if(people.length<=2){toast.textContent='حداقل دو نفر باید باقی بمونن.';return;}people.splice(i,1);refresh();});
@@ -191,7 +196,7 @@ function render(){
  });
  document.getElementById('count').textContent=String(people.length).padStart(2,'0')+' / 50';
 }
-function refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';saveWheel();}
+function normalizedPoints(){\n const raw=people.map(p=>equalPoints?1:Math.max(1,Number(p.weight)||1));\n if(!raw.length)return [];\n const target=Math.max(scaleTotal,raw.length),sum=raw.reduce((a,b)=>a+b,0);\n const exact=raw.map(v=>v*target/sum),out=exact.map(Math.floor);\n let left=target-out.reduce((a,b)=>a+b,0);\n exact.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);\n return out;\n}\nfunction refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';saveWheel();}
 function addMany(names){
  const clean=names.map(s=>s.trim()).filter(Boolean),room=50-people.length;
  if(!clean.length){toast.textContent='اول یه اسم وارد کن.';return;}
@@ -203,7 +208,7 @@ function addMany(names){
 document.getElementById('add').onclick=()=>{addMany([input.value]);input.value='';input.focus();};
 input.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('add').click();});
 document.getElementById('import').onclick=()=>{addMany(bulk.value.split(/[,،\n]+/));bulk.value='';};
-document.getElementById('equalToggle').onclick=()=>{
+document.getElementById('scaleTotal').addEventListener('change',e=>{scaleTotal=Number(e.target.value)||100;render();draw();saveWheel();});\ndocument.getElementById('equalToggle').onclick=()=>{
  equalPoints=!equalPoints;
  if(equalPoints) people.forEach(p=>p.weight=1);
  document.getElementById('equalToggle').textContent='پوینت همه برابر: '+(equalPoints?'روشن':'خاموش');
