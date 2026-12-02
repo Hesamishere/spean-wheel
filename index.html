@@ -83,11 +83,76 @@ button:active{transform:translateY(1px)}
  </aside>
 </section>
 </main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
 const input=document.getElementById('newName'),bulk=document.getElementById('bulk'),peopleEl=document.getElementById('people');
 const result=document.getElementById('result'),toast=document.getElementById('toast'),spinBtn=document.getElementById('spin');
 let people=[],rotation=0,busy=false,equalPoints=true;
+const tgApp=window.Telegram?.WebApp;
+if(tgApp){tgApp.ready();tgApp.expand();}
+function decodeStartParam(value){
+ try{
+  const normalized=String(value||"").replaceAll("-","+").replaceAll("_","/");
+  const padded=normalized+"=".repeat((4-normalized.length%4)%4);
+  const binary=atob(padded),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+ }catch{return {};}
+}
+const query=new URLSearchParams(location.search);
+const launch=decodeStartParam(tgApp?.initDataUnsafe?.start_param||query.get("startapp"));
+const sessionId=launch.s||query.get("session")||"";
+const apiBase=String(launch.a||query.get("api")||"").replace(/\/+$/,"");
+const initData=tgApp?.initData||"";
+let isCreator=false,loaded=false,sessionStatus="open";
+async function apiRequest(path,body){
+ if(!apiBase||!initData)throw new Error("گردونه باید از داخل تلگرام باز شود.");
+ const response=await fetch(apiBase+path,{
+  method:body?"POST":"GET",
+  headers:{"content-type":"application/json","X-Telegram-Init-Data":initData},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"ارتباط با سرور ناموفق بود.");
+ return data;
+}
+function setEditorState(){
+ const editable=isCreator&&sessionStatus==="open";
+ for(const id of ["newName","bulk","add","import","equalToggle"])document.getElementById(id).disabled=!editable;
+ if(!editable&&!isCreator)document.getElementById("equalToggle").textContent="فقط سازنده گردونه می‌تواند ویرایش کند";
+ spinBtn.disabled=!editable;
+ if(sessionStatus==="spun")spinBtn.textContent="این گردونه چرخانده شده";
+ else if(!isCreator)spinBtn.textContent="فقط سازنده می‌تواند بچرخاند";
+}
+async function saveWheel(){
+ if(!loaded||!isCreator||sessionStatus!=="open")return;
+ try{
+  await apiRequest("/api/wheel/save",{id:sessionId,participants:people,equalPoints});
+  toast.textContent="تغییرات ذخیره شد.";
+ }catch(error){toast.textContent=error.message;}
+}
+async function loadWheel(){
+ try{
+  if(!sessionId)throw new Error("شناسه گردونه در لینک وجود ندارد.");
+  const data=await apiRequest("/api/wheel/session?id="+encodeURIComponent(sessionId));
+  const wheel=data.wheel;
+  people=wheel.participants||[];
+  equalPoints=wheel.equalPoints!==false;
+  isCreator=!!wheel.isCreator;
+  sessionStatus=wheel.status||"open";
+  if(sessionStatus==="spun"&&Number.isInteger(wheel.winnerIndex)){
+   rotation=targetRotationFor(wheel.winnerIndex);
+   result.textContent=wheel.winnerName||"";
+  }
+  loaded=true;
+  document.getElementById("equalToggle").textContent="پوینت همه برابر: "+(equalPoints?"روشن":"خاموش");
+  render();draw();setEditorState();
+  if(!isCreator)toast.textContent="حالت مشاهده؛ فقط سازنده گردونه می‌تواند آن را تغییر دهد یا بچرخاند.";
+ }catch(error){
+  toast.textContent=error.message;
+  loaded=false;isCreator=false;setEditorState();
+ }
+}
 const colors=['#d95b62','#79a875','#e9c88d','#a9c49f','#c87970','#91adba','#e3a8a0','#8caa80'];
 const cx=450,cy=450,r=405;
 function draw(){
@@ -116,16 +181,16 @@ function render(){
   const total=people.reduce((s,x)=>s+x.weight,0);chance.textContent=((equalPoints?1:p.weight)/(equalPoints?people.length:total)*100).toFixed(1)+'٪ احتمال';
   info.append(nm,chance);
   const weight=document.createElement('div');weight.className='weight-box';
-  const w=document.createElement('input');w.type='number';w.min='1';w.max='10';w.step='1';w.value=equalPoints?1:p.weight;w.disabled=equalPoints;w.setAttribute('aria-label','پوینت شانس '+p.name);
-  w.addEventListener('change',()=>{p.weight=Math.max(1,Math.min(10,Math.round(Number(w.value)||1)));render();draw();});
+  const w=document.createElement('input');w.type='number';w.min='1';w.max='10';w.step='1';w.value=equalPoints?1:p.weight;w.disabled=equalPoints||!isCreator||sessionStatus!=="open";w.setAttribute('aria-label','پوینت شانس '+p.name);
+  w.addEventListener('change',()=>{p.weight=Math.max(1,Math.min(10,Math.round(Number(w.value)||1)));render();draw();saveWheel();});
   const unit=document.createElement('small');unit.textContent='point';weight.append(w,unit);
-  const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='حذف '+p.name;
+  const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='حذف '+p.name;del.disabled=!isCreator||sessionStatus!=="open";
   del.addEventListener('click',()=>{if(people.length<=2){toast.textContent='حداقل دو نفر باید باقی بمونن.';return;}people.splice(i,1);refresh();});
   row.append(info,weight,del);peopleEl.append(row);
  });
  document.getElementById('count').textContent=String(people.length).padStart(2,'0')+' / 50';
 }
-function refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';}
+function refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';saveWheel();}
 function addMany(names){
  const clean=names.map(s=>s.trim()).filter(Boolean),room=50-people.length;
  if(!clean.length){toast.textContent='اول یه اسم وارد کن.';return;}
@@ -141,29 +206,45 @@ document.getElementById('equalToggle').onclick=()=>{
  equalPoints=!equalPoints;
  if(equalPoints) people.forEach(p=>p.weight=1);
  document.getElementById('equalToggle').textContent='پوینت همه برابر: '+(equalPoints?'روشن':'خاموش');
- render();draw();
+ render();draw();saveWheel();
 };
-spinBtn.onclick=()=>{
- if(busy)return;if(people.length<2){toast.textContent='برای چرخش حداقل دو نفر لازمه.';return;}
- busy=true;spinBtn.disabled=true;toast.textContent='';result.textContent='در حال چرخش...';
+function targetRotationFor(winner){
  const total=people.reduce((s,p)=>s+(equalPoints?1:p.weight),0);
- let pick=Math.random()*total,winner=0;
- for(let i=0;i<people.length;i++){pick-=(equalPoints?1:people[i].weight);if(pick<0){winner=i;break;}}
+ if(!total)return 0;
  let before=0;for(let i=0;i<winner;i++)before+=(equalPoints?1:people[i].weight);
  const span=2*Math.PI*(equalPoints?1:people[winner].weight)/total;
- const target=(2*Math.PI-(2*Math.PI*before/total+span/2))%(2*Math.PI);
- const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
- const delta=(target-current+2*Math.PI)%(2*Math.PI)+2*Math.PI*(7+Math.floor(Math.random()*3));
- const start=rotation,duration=5600,begin=performance.now();
- function ease(t){return 1-Math.pow(1-t,5);}
- function frame(now){
-  const t=Math.min(1,(now-begin)/duration);rotation=start+delta*ease(t);draw();
-  if(t<1)requestAnimationFrame(frame);
-  else{rotation=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);draw();result.textContent=people[winner].name;result.classList.remove('pulse');void result.offsetWidth;result.classList.add('pulse');busy=false;spinBtn.disabled=false;}
- }
- requestAnimationFrame(frame);
+ return (2*Math.PI-(2*Math.PI*before/total+span/2))%(2*Math.PI);
+}
+function animateWinner(winner){
+ return new Promise(resolve=>{
+  const target=targetRotationFor(winner);
+  const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const delta=(target-current+2*Math.PI)%(2*Math.PI)+2*Math.PI*(7+Math.floor(Math.random()*3));
+  const start=rotation,duration=5600,begin=performance.now();
+  function ease(t){return 1-Math.pow(1-t,5);}
+  function frame(now){
+   const t=Math.min(1,(now-begin)/duration);rotation=start+delta*ease(t);draw();
+   if(t<1)requestAnimationFrame(frame);
+   else{rotation=target;draw();resolve();}
+  }
+  requestAnimationFrame(frame);
+ });
+}
+spinBtn.onclick=async()=>{
+ if(busy||!isCreator||sessionStatus!=="open")return;
+ if(people.length<2){toast.textContent="برای چرخش حداقل دو نفر لازمه.";return;}
+ busy=true;spinBtn.disabled=true;toast.textContent="";result.textContent="در حال چرخش...";
+ try{
+  await saveWheel();
+  const outcome=await apiRequest("/api/wheel/spin",{id:sessionId});
+  await animateWinner(outcome.winnerIndex);
+  result.textContent=outcome.winnerName;
+  result.classList.remove("pulse");void result.offsetWidth;result.classList.add("pulse");
+  sessionStatus="spun";toast.textContent="نتیجه در گروه اعلام شد.";
+ }catch(error){toast.textContent=error.message;result.textContent="چرخش انجام نشد";}
+ finally{busy=false;setEditorState();}
 };
-render();draw();
+render();draw();loadWheel();
 </script>
 </body>
 </html>
