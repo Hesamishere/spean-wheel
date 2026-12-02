@@ -273,7 +273,8 @@ spinBtn.onclick=async()=>{
  try{
   if(!(await saveWheel()))throw new Error("ذخیره شرکت‌کننده‌ها ناموفق بود؛ دوباره تلاش کن.");
   const outcome=await apiRequest("/api/wheel/spin",{id:sessionId});
-  await animateWinner(outcome.winnerIndex);
+  try{await animateWinner(outcome.winnerIndex);}
+  catch(error){console.warn("Wheel animation failed; showing saved winner",error);}
   result.textContent=outcome.winnerName;
   result.classList.remove("pulse");void result.offsetWidth;result.classList.add("pulse");
   sessionStatus="spun";toast.textContent="نتیجه در گروه اعلام شد.";
