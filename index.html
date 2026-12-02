@@ -201,9 +201,10 @@ function normalizedPoints(){
  const raw=people.map(p=>Math.max(1,Number(p.weight)||1));
  if(!raw.length)return [];
  const target=Math.max(scaleTotal,raw.length),sum=raw.reduce((a,b)=>a+b,0);
- const exact=raw.map(v=>v*target/sum),out=exact.map(Math.floor);
+ const remaining=Math.max(0,target-raw.length);
+ const exact=raw.map(v=>v*remaining/sum),out=exact.map(v=>Math.floor(v)+1);
  let left=target-out.reduce((a,b)=>a+b,0);
- exact.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);
+ exact.map((v,i)=>({i,f:v-Math.floor(v)})).sort((a,b)=>b.f-a.f).slice(0,left).forEach(x=>out[x.i]++);
  return out;
 }
 function refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';saveWheel();}
