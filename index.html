@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spin Wheel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--bg:#f4f5f1;--card:#fff;--ink:#252b27;--muted:#858d86;--red:#d94b55;--green:#6b9b69;--line:#e7ebe5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px 42px;color:var(--ink);font-family:'Vazirmatn',Tahoma,sans-serif;background:radial-gradient(ellipse at 12% 8%,#f4d9d4 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#dcebd7 0,transparent 32%),linear-gradient(145deg,#f8f6f1,#eef2eb 65%,#f6ece8);background-attachment:fixed}
+.app{width:min(100%,940px);margin:auto}
+header{text-align:center;margin:5px 0 27px}
+.mark{font-size:23px;color:#71986b;line-height:1}
+h1{font-size:clamp(28px,5vw,40px);margin:8px 0 4px;font-weight:800;letter-spacing:-.5px}
+.subtitle{margin:0;color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(290px,.92fr);gap:22px;align-items:center}
+.wheel-card,.panel{background:#ffffffed;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 35px #273a2810}
+.wheel-card{padding:18px}
+.wheel-area{width:min(100%,520px);aspect-ratio:1;margin:auto;position:relative;display:grid;place-items:center}
+canvas{width:100%;height:100%;filter:drop-shadow(0 8px 10px #29382a20)}
+.pointer{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:29px solid #39483b;filter:drop-shadow(0 2px 2px #0002)}
+.wheel-note{text-align:center;color:#9aa39a;font-size:11px;margin:6px 0 0}
+.panel{padding:21px}
+h2{font-size:16px;margin:0 0 14px;color:#39483b}
+.field-label{display:block;font-size:12px;color:#7f8980;margin:13px 0 6px}
+.add-row,.import-row{display:flex;gap:8px}
+input[type=text],input[type=number]{min-width:0;width:100%;border:1px solid #dfe5dc;background:#fbfcfa;border-radius:10px;padding:10px 12px;font:500 13px 'Vazirmatn';color:var(--ink);outline:none}
+input:focus{border-color:#8fb28a;box-shadow:0 0 0 3px #8fb28a20}
+button{border:0;border-radius:10px;padding:10px 14px;font:700 13px 'Vazirmatn';cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}
+button:active{transform:translateY(1px)}
+.add{background:#e5f0e1;color:#456a42;white-space:nowrap}
+.secondary{background:#f0f1ed;color:#5e685f}
+.weight-head{display:flex;justify-content:space-between;align-items:center;margin-top:17px}
+.weight-head span{font-size:11px;color:#6b9667;direction:ltr;font-weight:700}
+.note{font-size:10px;color:#929b92;line-height:1.9;margin:8px 2px 0}
+.people{display:grid;gap:7px;margin-top:12px;max-height:270px;overflow:auto;padding:2px}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center;background:#fafbf9;border:1px solid #edf0eb;border-radius:11px;padding:8px}
+.person-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#39433b}
+.weight-box{display:flex;align-items:center;gap:4px}
+.weight-box input{width:55px;padding:5px;text-align:center;font-size:12px}.weight-box input:disabled{opacity:.55;background:#eef1eb}
+.weight-box small{font-size:10px;color:#929b92}
+.remove{padding:2px 7px;background:#f9e9e9;color:#c45c61;font-size:16px;line-height:20px}
+.prob{font-size:10px;color:#929b92;margin-top:3px}
+#spin{width:100%;margin-top:17px;padding:13px;background:#6f9c6b;color:white;font-size:15px;box-shadow:0 4px 0 #52794f}
+#spin:disabled{opacity:.55;cursor:wait}
+.result{margin-top:15px;text-align:center;background:#f7faf5;border:1px solid #e3ebe0;border-radius:13px;padding:13px;min-height:78px;display:grid;place-content:center;gap:4px}
+.result small{font-size:11px;color:#929b92}
+#result{font-size:23px;font-weight:800;color:#527f50;overflow-wrap:anywhere}
+.toast{font-size:11px;color:#c45c61;min-height:17px;margin-top:7px}
+.pulse{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.8);opacity:.2}70%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+@media(max-width:720px){.layout{grid-template-columns:1fr;gap:15px}.wheel-area{width:min(94vw,450px)}.panel{padding:17px}.wheel-card{padding:10px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+ <div class="mark">🍃</div>
+ <h1>گردونه شانس</h1>
+ <p class="subtitle">اسم‌ها رو اضافه کن، شانس‌ها رو تنظیم کن و بچرخون.</p>
+</header>
+<section class="layout">
+ <div class="wheel-card">
+  <div class="wheel-area"><div class="pointer"></div><canvas id="wheel" width="900" height="900"></canvas></div>
+  <div class="wheel-note">GOOD LUCK</div>
+ </div>
+ <aside class="panel">
+  <h2>شرکت‌کننده‌ها</h2>
+  <label class="field-label" for="newName">اضافه کردن اسم</label>
+  <div class="add-row"><input id="newName" type="text" maxlength="28" placeholder="اسم رو وارد کن..."><button class="add" id="add">افزودن +</button></div>
+  <label class="field-label" for="bulk">چند اسم با هم (با ویرگول یا خط جدید جدا کن)</label>
+  <div class="import-row"><input id="bulk" type="text" placeholder="آرمان، نیما، علی ..."><button class="secondary" id="import">ثبت لیست</button></div>
+  <div class="weight-head"><h2 style="margin:0">پوینت هر نفر</h2><span id="count">00 / 50</span></div>
+  <p class="note">در حالت پوینت برابر، شانس همه یکسان است. حالت آزاد اجازه می‌دهد پوینت هر نفر را جداگانه تنظیم کنی.</p>
+  <div class="people" id="people"></div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <button id="equalToggle" class="secondary" type="button" style="width:100%;margin-top:13px">پوینت همه برابر: روشن</button>
+  <button id="spin">چرخوندن گردونه</button>
+  <div class="result"><small>برنده این دور</small><div id="result">منتظر شروع...</div></div>
+  <p class="note">حداقل ۲ و حداکثر ۵۰ نفر؛ در حالت آزاد پوینت هر نفر از ۱ تا ۱۰ قابل تنظیم است.</p>
+ </aside>
+</section>
+</main>
+<script>
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
+const input=document.getElementById('newName'),bulk=document.getElementById('bulk'),peopleEl=document.getElementById('people');
+const result=document.getElementById('result'),toast=document.getElementById('toast'),spinBtn=document.getElementById('spin');
+let people=[],rotation=0,busy=false,equalPoints=true;
+const colors=['#d95b62','#79a875','#e9c88d','#a9c49f','#c87970','#91adba','#e3a8a0','#8caa80'];
+const cx=450,cy=450,r=405;
+function draw(){
+ const n=people.length;ctx.clearRect(0,0,900,900);
+ ctx.beginPath();ctx.arc(cx,cy,r+14,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#e7ebe5';ctx.lineWidth=7;ctx.stroke();
+ if(!n){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#f2f5ef';ctx.fill();ctx.fillStyle='#829080';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('اسم اضافه کن',cx,cy);return;}
+ const total=people.reduce((s,p)=>s+(equalPoints?1:p.weight),0);let angle=rotation-Math.PI/2;
+ for(let i=0;i<n;i++){
+  const span=2*Math.PI*(equalPoints?1:people[i].weight)/total;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+span);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle+span/2);ctx.textAlign='center';ctx.textBaseline='middle';
+  let fs=Math.max(15,Math.min(31,300/n+8));ctx.font=`bold ${fs}px Vazirmatn,Tahoma`;
+  let label=people[i].name;const max=Math.max(5,Math.floor(35/n)+7);if(label.length>max)label=label.slice(0,max-1)+'…';
+  ctx.fillStyle='#26352a';ctx.fillText(label,r*.66,0);ctx.restore();angle+=span;
+ }
+ ctx.beginPath();ctx.arc(cx,cy,57,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#e4ebe1';ctx.lineWidth=7;ctx.stroke();
+ ctx.fillStyle='#6f9c6b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✦',cx,cy+1);
+}
+function render(){
+ peopleEl.innerHTML='';people.forEach((p,i)=>{
+  const row=document.createElement('div');row.className='person';
+  const info=document.createElement('div');info.style.minWidth='0';
+  const nm=document.createElement('div');nm.className='person-name';nm.textContent=p.name;
+  const chance=document.createElement('div');chance.className='prob';
+  const total=people.reduce((s,x)=>s+x.weight,0);chance.textContent=((equalPoints?1:p.weight)/(equalPoints?people.length:total)*100).toFixed(1)+'٪ احتمال';
+  info.append(nm,chance);
+  const weight=document.createElement('div');weight.className='weight-box';
+  const w=document.createElement('input');w.type='number';w.min='1';w.max='10';w.step='1';w.value=equalPoints?1:p.weight;w.disabled=equalPoints;w.setAttribute('aria-label','پوینت شانس '+p.name);
+  w.addEventListener('change',()=>{p.weight=Math.max(1,Math.min(10,Math.round(Number(w.value)||1)));render();draw();});
+  const unit=document.createElement('small');unit.textContent='point';weight.append(w,unit);
+  const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='حذف '+p.name;
+  del.addEventListener('click',()=>{if(people.length<=2){toast.textContent='حداقل دو نفر باید باقی بمونن.';return;}people.splice(i,1);refresh();});
+  row.append(info,weight,del);peopleEl.append(row);
+ });
+ document.getElementById('count').textContent=String(people.length).padStart(2,'0')+' / 50';
+}
+function refresh(){render();draw();result.textContent='منتظر شروع...';toast.textContent='';}
+function addMany(names){
+ const clean=names.map(s=>s.trim()).filter(Boolean),room=50-people.length;
+ if(!clean.length){toast.textContent='اول یه اسم وارد کن.';return;}
+ if(room<=0){toast.textContent='ظرفیت ۵۰ نفر تکمیله.';return;}
+ clean.slice(0,room).forEach(name=>people.push({name,weight:1}));
+ toast.textContent=clean.length>room?`فقط ${room} اسم اضافه شد؛ ظرفیت پر شد.`:'اسم‌ها اضافه شدند.';
+ refresh();
+}
+document.getElementById('add').onclick=()=>{addMany([input.value]);input.value='';input.focus();};
+input.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('add').click();});
+document.getElementById('import').onclick=()=>{addMany(bulk.value.split(/[,،\n]+/));bulk.value='';};
+document.getElementById('equalToggle').onclick=()=>{
+ equalPoints=!equalPoints;
+ if(equalPoints) people.forEach(p=>p.weight=1);
+ document.getElementById('equalToggle').textContent='پوینت همه برابر: '+(equalPoints?'روشن':'خاموش');
+ render();draw();
+};
+spinBtn.onclick=()=>{
+ if(busy)return;if(people.length<2){toast.textContent='برای چرخش حداقل دو نفر لازمه.';return;}
+ busy=true;spinBtn.disabled=true;toast.textContent='';result.textContent='در حال چرخش...';
+ const total=people.reduce((s,p)=>s+(equalPoints?1:p.weight),0);
+ let pick=Math.random()*total,winner=0;
+ for(let i=0;i<people.length;i++){pick-=(equalPoints?1:people[i].weight);if(pick<0){winner=i;break;}}
+ let before=0;for(let i=0;i<winner;i++)before+=(equalPoints?1:people[i].weight);
+ const span=2*Math.PI*(equalPoints?1:people[winner].weight)/total;
+ const target=(2*Math.PI-(2*Math.PI*before/total+span/2))%(2*Math.PI);
+ const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+ const delta=(target-current+2*Math.PI)%(2*Math.PI)+2*Math.PI*(7+Math.floor(Math.random()*3));
+ const start=rotation,duration=5600,begin=performance.now();
+ function ease(t){return 1-Math.pow(1-t,5);}
+ function frame(now){
+  const t=Math.min(1,(now-begin)/duration);rotation=start+delta*ease(t);draw();
+  if(t<1)requestAnimationFrame(frame);
+  else{rotation=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);draw();result.textContent=people[winner].name;result.classList.remove('pulse');void result.offsetWidth;result.classList.add('pulse');busy=false;spinBtn.disabled=false;}
+ }
+ requestAnimationFrame(frame);
+};
+render();draw();
+</script>
+</body>
+</html>
