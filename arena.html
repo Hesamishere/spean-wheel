@@ -106,7 +106,7 @@ const localMode=!sessionId||!apiBase||!initData;let isCreator=false,sessionStatu
 let viewerTarget=null,viewerFrom=null,viewerStart=0,viewerAnimating=false;
 function animateViewer(){
  if(!viewerTarget||isCreator||sessionStatus!=="running"){viewerAnimating=false;return;}
- const t=Math.min(1,(performance.now()-viewerStart)/850),e=1-Math.pow(1-t,3);
+ const t=Math.min(1,(performance.now()-viewerStart)/250),e=1-Math.pow(1-t,3);
  state.ball={x:viewerFrom.x+(viewerTarget.x-viewerFrom.x)*e,y:viewerFrom.y+(viewerTarget.y-viewerFrom.y)*e};
  draw();if(t<1)requestAnimationFrame(animateViewer);else viewerAnimating=false;
 }
@@ -139,7 +139,7 @@ async function initializeArena(){
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
   if(!isCreator){$("#playerName").disabled=true;$("#playerPoints").disabled=true;$("#addPlayer").disabled=true;$("#playersList").querySelectorAll("button").forEach(b=>b.disabled=true);}
-  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,850);
+  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,250);
   render();resize();
  }catch(e){$("#playersList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("#startBtn").disabled=true;resize();}
 }
@@ -261,7 +261,7 @@ function runPhysics(runId){
    },null).p;
   }
   const roundPoints=total();state.ball={x,y};
-  if(!localMode){try{await apiRequest('/api/arena/finish',{id:sessionId,winnerName:winner.name,state:{x,y,elapsed,trail:state.trail}});sessionStatus='finished';}
+  if(!localMode){try{const result=await apiRequest('/api/arena/finish',{id:sessionId,winnerName:winner.name,state:{x,y,elapsed,trail:state.trail}});sessionStatus='finished';if(result.notificationPending){try{await apiRequest('/api/arena/session?id='+encodeURIComponent(sessionId));}catch{}}}
   catch(e){state.busy=false;render();toast('اعلام نتیجه به سرور ناموفق بود: '+e.message);return;}}else{sessionStatus="open";}
   state.busy=false;state.winner=winner.id;
   state.history.unshift({name:winner.name,color:winner.color,total:roundPoints,round:state.round});
@@ -282,7 +282,7 @@ function runPhysics(runId){
   else if(y>1000-radius){y=1000-radius;vy=-Math.abs(vy)*restitution}
   state.ball={x,y};state.trail.push({x,y});if(state.trail.length>24)state.trail.shift();
   draw();
-  if(now-lastSync>350&&!syncPending){lastSync=now;syncPending=true;apiRequest('/api/arena/state',{id:sessionId,state:{x,y,elapsed,trail:state.trail}}).catch(()=>{}).finally(()=>{syncPending=false;});}
+  if(now-lastSync>150&&!syncPending){lastSync=now;syncPending=true;apiRequest('/api/arena/state',{id:sessionId,state:{x,y,elapsed,trail:state.trail}}).catch(()=>{}).finally(()=>{syncPending=false;});}
   const speed=Math.hypot(vx,vy);
   if((elapsed>=minDuration&&speed<stopSpeed)||elapsed>=maxDuration){finish();return}
   raf=requestAnimationFrame(frame);
