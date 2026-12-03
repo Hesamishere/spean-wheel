@@ -275,7 +275,6 @@ equalToggleBtn.addEventListener('click',async()=>{
  const previousEqual=equalPoints;
  const previousWeights=people.map(p=>p.weight);
  equalPoints=!equalPoints;
- if(equalPoints) people.forEach(p=>p.weight=1);
  equalToggleBtn.disabled=true;
  equalToggleBtn.textContent='در حال ذخیره...';
  render();draw();
