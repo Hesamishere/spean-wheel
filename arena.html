@@ -98,6 +98,13 @@ canvas{width:100%;height:100%;display:block}
 const tgApp=window.Telegram?.WebApp;if(tgApp){tgApp.ready();tgApp.expand();}
 const qs=new URLSearchParams(location.search),sessionId=qs.get("session")||"",apiBase=(qs.get("api")||"").replace(/\/+$/,""),initData=tgApp?.initData||"";
 let isCreator=false,sessionStatus="open",pollTimer=null,lastWinnerShown=false;
+let viewerTarget=null,viewerFrom=null,viewerStart=0,viewerAnimating=false;
+function animateViewer(){
+ if(!viewerTarget||isCreator||sessionStatus!=="running"){viewerAnimating=false;return;}
+ const t=Math.min(1,(performance.now()-viewerStart)/850),e=1-Math.pow(1-t,3);
+ state.ball={x:viewerFrom.x+(viewerTarget.x-viewerFrom.x)*e,y:viewerFrom.y+(viewerTarget.y-viewerFrom.y)*e};
+ draw();if(t<1)requestAnimationFrame(animateViewer);else viewerAnimating=false;
+}
 async function apiRequest(path,body){
  if(!apiBase||!initData)throw new Error("Arena را باید از داخل تلگرام باز کنی.");
  const r=await fetch(apiBase+path,{method:body?"POST":"GET",headers:{"content-type":"application/json","X-Telegram-Init-Data":initData},...(body?{body:JSON.stringify(body)}:{})});
@@ -108,7 +115,7 @@ async function saveRemote(){if(!isCreator||sessionStatus!=="open")return;await a
 function applySession(a){
  sessionStatus=a.status;
  if(a.status!=="finished"&&Array.isArray(a.players))applyPlayers(a.players);
- if(a.state&&Number.isFinite(Number(a.state.x))){state.ball={x:Number(a.state.x),y:Number(a.state.y)};state.trail=Array.isArray(a.state.trail)?a.state.trail:[];}
+ if(a.state&&Number.isFinite(Number(a.state.x))){state.trail=Array.isArray(a.state.trail)?a.state.trail:[];if(!isCreator&&a.status==="running"){viewerFrom={x:state.ball.x,y:state.ball.y};viewerTarget={x:Number(a.state.x),y:Number(a.state.y)};viewerStart=performance.now();if(!viewerAnimating){viewerAnimating=true;requestAnimationFrame(animateViewer);}}else state.ball={x:Number(a.state.x),y:Number(a.state.y)};}
  if(a.status==="running"){state.busy=true;$("#startBtn").textContent=isCreator?"Arena is live — keep this open":"LIVE · Watching Arena";$("#startBtn").disabled=true;}
  if(a.status==="finished"){
   const finalPoints=total();state.players=[];state.busy=false;state.winner=a.winnerName||"";
