@@ -97,7 +97,7 @@ canvas{width:100%;height:100%;display:block}
 (()=>{'use strict';
 const tgApp=window.Telegram?.WebApp;if(tgApp){tgApp.ready();tgApp.expand();}
 const qs=new URLSearchParams(location.search),sessionId=qs.get("session")||"",apiBase=(qs.get("api")||"").replace(/\/+$/,""),initData=tgApp?.initData||"";
-let isCreator=false,sessionStatus="open",pollTimer=null,lastWinnerShown=false;
+const localMode=!sessionId||!apiBase||!initData;let isCreator=false,sessionStatus="open",pollTimer=null,lastWinnerShown=false;
 let viewerTarget=null,viewerFrom=null,viewerStart=0,viewerAnimating=false;
 function animateViewer(){
  if(!viewerTarget||isCreator||sessionStatus!=="running"){viewerAnimating=false;return;}
@@ -111,7 +111,7 @@ async function apiRequest(path,body){
  const d=await r.json();if(!r.ok)throw new Error(d.error||"ارتباط با سرور ناموفق بود.");return d;
 }
 function applyPlayers(rows){state.players=(rows||[]).map((p,i)=>{const color=COLORS[i%COLORS.length];return {id:p.id,name:p.name,points:p.points,color,dark:shade(color)}})}
-async function saveRemote(){if(!isCreator||sessionStatus!=="open")return;await apiRequest("/api/arena/save",{id:sessionId,players:state.players.map(p=>({id:p.id,name:p.name,points:p.points}))});}
+async function saveRemote(){if(localMode||!isCreator||sessionStatus!=="open")return;await apiRequest("/api/arena/save",{id:sessionId,players:state.players.map(p=>({id:p.id,name:p.name,points:p.points}))});}
 function applySession(a){
  sessionStatus=a.status;
  if(a.status!=="finished"&&Array.isArray(a.players))applyPlayers(a.players);
@@ -130,7 +130,7 @@ async function pollArena(){
  catch(e){if(!state.busy)toast(e.message);}
 }
 async function initializeArena(){
- if(!sessionId||!apiBase||!initData){$("#playersList").innerHTML='<div class="empty">این صفحه را از دکمه Arena داخل گروه یا کانال باز کن.</div>';$("#startBtn").disabled=true;resize();return;}
+ if(localMode){isCreator=true;sessionStatus="open";$("#startBtn").textContent="Start local Arena";render();resize();return;}
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
   if(!isCreator){$("#playerName").disabled=true;$("#playerPoints").disabled=true;$("#addPlayer").disabled=true;$("#playersList").querySelectorAll("button").forEach(b=>b.disabled=true);}
@@ -216,7 +216,7 @@ async function startGame(){
  if(state.busy||!isCreator||sessionStatus!=='open'||state.players.length<2)return;
  const runId=++gameRunId;
  state.busy=true;state.trail=[];state.ball={x:500,y:500};render();
- try{await saveRemote();await apiRequest('/api/arena/start',{id:sessionId});sessionStatus='running';}catch(e){state.busy=false;render();toast(e.message);return;}
+ try{if(!localMode){await saveRemote();await apiRequest('/api/arena/start',{id:sessionId});}sessionStatus='running';}catch(e){state.busy=false;render();toast(e.message);return;}
  // A replay gets a visible 3-second countdown before the ball is launched.
  if(state.winner){
   const overlay=$('#countdown');let remaining=3;
@@ -256,8 +256,8 @@ function runPhysics(runId){
    },null).p;
   }
   const roundPoints=total();state.ball={x,y};
-  try{await apiRequest('/api/arena/finish',{id:sessionId,winnerName:winner.name,state:{x,y,elapsed,trail:state.trail}});sessionStatus='finished';}
-  catch(e){state.busy=false;render();toast('اعلام نتیجه به سرور ناموفق بود: '+e.message);return;}
+  if(!localMode){try{await apiRequest('/api/arena/finish',{id:sessionId,winnerName:winner.name,state:{x,y,elapsed,trail:state.trail}});sessionStatus='finished';}
+  catch(e){state.busy=false;render();toast('اعلام نتیجه به سرور ناموفق بود: '+e.message);return;}}else{sessionStatus="open";}
   state.busy=false;state.winner=winner.id;
   state.history.unshift({name:winner.name,color:winner.color,total:roundPoints,round:state.round});
   state.history=state.history.slice(0,40);state.round++;
