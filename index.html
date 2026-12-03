@@ -55,6 +55,7 @@ button:active{transform:translateY(1px)}
 </style>
 </head>
 <body>
+<nav style="display:flex;gap:8px;margin:0 auto 18px;width:min(100%,940px)"><a href="index.html" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#315b36;color:white;text-decoration:none;font-weight:800">🎡 Spin</a><a href="arena.html" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#ffffffd9;border:1px solid #e1e8df;color:#315b36;text-decoration:none;font-weight:800">🏟️ Arena</a></nav>
 <main class="app">
 <header>
  <div class="mark">🍃</div>
@@ -101,6 +102,7 @@ function decodeStartParam(value){
 }
 const query=new URLSearchParams(location.search);
 const launch=decodeStartParam(tgApp?.initDataUnsafe?.start_param||query.get("startapp"));
+if(launch.m==="arena"&&launch.s){location.replace("arena.html?session="+encodeURIComponent(launch.s)+"&api="+encodeURIComponent(launch.a||""));}
 const sessionId=launch.s||query.get("session")||"";
 const apiBase=String(launch.a||query.get("api")||"").replace(/\/+$/,"");
 const initData=tgApp?.initData||"";
