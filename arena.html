@@ -118,9 +118,10 @@ function applySession(a){
  if(a.state&&Number.isFinite(Number(a.state.x))){state.trail=Array.isArray(a.state.trail)?a.state.trail:[];if(!isCreator&&a.status==="running"){viewerFrom={x:state.ball.x,y:state.ball.y};viewerTarget={x:Number(a.state.x),y:Number(a.state.y)};viewerStart=performance.now();if(!viewerAnimating){viewerAnimating=true;requestAnimationFrame(animateViewer);}}else state.ball={x:Number(a.state.x),y:Number(a.state.y)};}
  if(a.status==="running"){state.busy=true;$("#startBtn").textContent=isCreator?"Arena is live — keep this open":"LIVE · Watching Arena";$("#startBtn").disabled=true;}
  if(a.status==="finished"){
-  const finalPoints=total();state.players=[];state.busy=false;state.winner=a.winnerName||"";
+  state.players=[];state.busy=false;state.winner=a.winnerName||"";
   $("#startBtn").textContent="Arena finished";$("#startBtn").disabled=true;
-  if(!lastWinnerShown&&a.winnerName){lastWinnerShown=true;winnerToast(a.winnerName,finalPoints);}
+  if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+  if(!lastWinnerShown&&a.winnerName){lastWinnerShown=true;toast("🏆 "+a.winnerName+" برنده Arena شد!");}
  }
  render();
 }
