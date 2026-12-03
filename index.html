@@ -53,9 +53,48 @@ button:active{transform:translateY(1px)}
 @keyframes pop{0%{transform:scale(.8);opacity:.2}70%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
 @media(max-width:720px){.layout{grid-template-columns:1fr;gap:15px}.wheel-area{width:min(94vw,450px)}.panel{padding:17px}.wheel-card{padding:10px}}
 .landing{width:min(100%,760px);margin:7vh auto 0;padding:24px}.landing h1{font-size:clamp(27px,6vw,38px);text-align:center;margin:0 0 8px}.landing p{color:#7e897f;text-align:center;font-size:13px;margin:0 0 25px}.landing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.landing-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;padding:22px 14px;border:1px solid #e3e9e1;border-radius:22px;background:#ffffffed;box-shadow:0 12px 35px #273a2810;text-decoration:none;color:#344238;transition:transform .15s,box-shadow .15s}.landing-card:hover{transform:translateY(-3px);box-shadow:0 16px 38px #273a2819}.landing-icon{font-size:48px;margin-bottom:12px}.landing-card b{font-size:19px}.landing-card small{font-size:11px;color:#879188;margin-top:7px}@media(max-width:520px){.landing{padding:16px}.landing-grid{gap:10px}.landing-card{min-height:160px;padding:16px 8px}}[hidden]{display:none!important}
+
+/* Unified ARENA dark theme for Spin */
+:root{color-scheme:dark;--bg:#20272b;--card:#2b3439;--ink:#f2f6f4;--muted:#9ba8ad;--red:#e47780;--green:#61d6a5;--line:#ffffff16}
+html,body{background:#20272b!important;color:#f2f6f4!important}
+body{background:radial-gradient(ellipse at 10% 0%,#284b59 0,transparent 36%),radial-gradient(ellipse at 100% 20%,#263d43 0,transparent 32%),linear-gradient(145deg,#1b2226,#202b30 65%,#182126)!important}
+.wheel-card,.panel,.landing-card{background:#2b3439!important;border:1px solid #ffffff12!important;box-shadow:0 12px 35px #0004!important;color:#f2f6f4!important}
+h2,.person-name,.landing-card{color:#eef4f1!important}
+.subtitle,.landing p,.landing-card small,.field-label,.note,.prob,.wheel-note{color:#a5b2ae!important}
+input[type=text],input[type=number]{background:#20292d!important;border-color:#ffffff18!important;color:#f4f7f6!important}
+.person{background:#303b40!important;border-color:#ffffff10!important}
+.weight-box input:disabled{background:#263136!important}
+.pointer{border-top-color:#e8f0ed!important}
+.wheel-area>canvas{filter:drop-shadow(0 8px 18px #0007)}
+.wheel-card{background:#252f34!important}
+#spin{background:#61d6a5!important;color:#14231d!important;box-shadow:0 4px 0 #278866!important}
+.add{background:#3a6658!important;color:#eafff5!important}
+.secondary{background:#3a464b!important;color:#e5ece9!important}
+.result{background:#202a2e!important;border-color:#ffffff16!important}
+#result{color:#75d8ae!important}
+.landing-card{min-height:180px}
+body>nav{max-width:940px}
+body>nav a{background:#303b40!important;border:1px solid #ffffff16!important;color:#e9f4ef!important}
+#appLanding h1{color:#f4f8f6}
+@media(max-width:720px){body{padding:16px 10px 32px!important}}
+
 </style>
 </head>
 <body>
+
+<div id="bootSplash" aria-label="Loading Mini App"><div class="boot-orbit"></div><div class="boot-mark">✈</div><div class="boot-title">ANTILINK</div><div class="boot-sub">GAME CENTER</div><div class="boot-track"><i></i></div></div>
+<style>
+#bootSplash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#03070d;color:#dcecff;transition:opacity .45s ease,visibility .45s ease}
+#bootSplash.done{opacity:0;visibility:hidden;pointer-events:none}
+.boot-orbit{position:absolute;width:270px;height:270px;border:2px solid #2689ed;border-radius:50%;box-shadow:0 0 34px #147ce966,inset 0 0 34px #147ce933}
+.boot-mark{width:106px;height:106px;border-radius:34px;background:linear-gradient(145deg,#263a58,#0a1427);border:1px solid #5daeff;box-shadow:0 0 45px #1688ff55;display:grid;place-items:center;font-size:54px;color:#75baff;z-index:1}
+.boot-title{font:800 19px system-ui;letter-spacing:5px;margin-top:27px}
+.boot-sub{font:600 10px system-ui;letter-spacing:4px;color:#679bd4;margin-top:6px}
+.boot-track{width:116px;height:3px;background:#1a2c40;border-radius:4px;margin-top:28px;overflow:hidden}
+.boot-track i{display:block;width:40%;height:100%;background:#56aaff;animation:bootMove 1s ease-in-out infinite alternate}
+@keyframes bootMove{to{transform:translateX(150%)}}
+</style>
+
 <section class="landing" id="appLanding" hidden>
  <h1>مرکز بازی ربات</h1>
  <p>یکی از بخش‌های زیر را انتخاب کن</p>
@@ -93,6 +132,7 @@ button:active{transform:translateY(1px)}
  </aside>
 </section>
 </main>
+<script>window.addEventListener("load",()=>setTimeout(()=>document.getElementById("bootSplash")?.classList.add("done"),650));</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
