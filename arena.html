@@ -49,7 +49,7 @@ canvas{width:100%;height:100%;display:block}
 .rank{width:25px;color:#9ca9a5;font-weight:800;font-size:12px}.empty{padding:18px 4px;color:#9eaaa7;font-size:13px;text-align:center}
 .toast{position:fixed;z-index:10;left:50%;bottom:82px;transform:translate(-50%,12px);background:#f0f5f2;color:#18231f;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap;max-width:90vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.toast.winner{white-space:normal;width:min(88vw,360px);padding:17px 20px;border-radius:18px;text-align:center;background:linear-gradient(135deg,#fff7df,#f7e7ef);color:#29332f;box-shadow:0 12px 40px #0006;font-size:15px;line-height:1.55;border:1px solid #ffffffb8}.toast.winner strong{display:block;font-size:19px;color:#73542b;margin-bottom:3px}
+.toast.winner{white-space:normal;width:min(88vw,360px);padding:25px 20px 17px;border-radius:18px;text-align:center;background:linear-gradient(135deg,#fff7df,#f7e7ef);color:#29332f;box-shadow:0 12px 40px #0006;font-size:15px;line-height:1.55;border:1px solid #ffffffb8;pointer-events:auto}.toast.winner strong{display:block;font-size:19px;color:#73542b;margin-bottom:3px}.toast-close{position:absolute;top:5px;right:8px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#00000010;color:#29332f;font-size:22px;line-height:26px;cursor:pointer}
 .modal-back{position:fixed;inset:0;z-index:20;background:#0009;display:none;align-items:flex-end;justify-content:center;padding:12px}
 .modal-back.open{display:flex}.modal{width:min(560px,100%);background:#2b3439;border-radius:20px;padding:18px}
 .modal h3{margin:0 0 14px;font-size:16px}.modal input{width:100%;background:#20292d;border:1px solid #ffffff18;border-radius:11px;padding:13px;color:white;margin-bottom:9px;outline:none}
@@ -148,7 +148,7 @@ const total=()=>state.players.reduce((n,p)=>n+p.points,0);
 const chance=p=>total()?100*p.points/total():0;
 function save(){try{localStorage.setItem('arena-rebuild-v1',JSON.stringify({players:state.players,round:state.round,history:state.history.slice(0,40)}))}catch{}}
 function toast(msg){const el=$('#toast');el.classList.remove('winner');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100)}
-function winnerToast(name,points){const el=$('#toast');el.innerHTML='<strong>🏆 ROUND WINNER</strong>'+esc(name)+' takes the round<br><span style="font-size:12px;opacity:.75">'+points+' points in this round</span>';el.classList.add('show','winner');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','winner'),4800)}
+function winnerToast(name,points){const el=$('#toast');el.innerHTML='<button class="toast-close" type="button" aria-label="Close notification">×</button><strong>🏆 ROUND WINNER</strong>'+esc(name)+' takes the round<br><span style="font-size:12px;opacity:.75">'+points+' points in this round</span>';el.classList.add('show','winner');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','winner'),4800);el.querySelector('.toast-close').addEventListener('click',()=>{clearTimeout(toast.timer);el.classList.remove('show','winner')})}
 function resize(){const box=canvas.parentElement.getBoundingClientRect();size=Math.floor(box.width);dpr=Math.min(devicePixelRatio||1,2);canvas.width=size*dpr;canvas.height=size*dpr;draw()}
 window.addEventListener('resize',resize);
 function splitTerritories(){
