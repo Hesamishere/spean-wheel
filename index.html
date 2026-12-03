@@ -52,9 +52,18 @@ button:active{transform:translateY(1px)}
 .pulse{animation:pop .45s ease}
 @keyframes pop{0%{transform:scale(.8);opacity:.2}70%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
 @media(max-width:720px){.layout{grid-template-columns:1fr;gap:15px}.wheel-area{width:min(94vw,450px)}.panel{padding:17px}.wheel-card{padding:10px}}
+.landing{width:min(100%,760px);margin:7vh auto 0;padding:24px}.landing h1{font-size:clamp(27px,6vw,38px);text-align:center;margin:0 0 8px}.landing p{color:#7e897f;text-align:center;font-size:13px;margin:0 0 25px}.landing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.landing-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;padding:22px 14px;border:1px solid #e3e9e1;border-radius:22px;background:#ffffffed;box-shadow:0 12px 35px #273a2810;text-decoration:none;color:#344238;transition:transform .15s,box-shadow .15s}.landing-card:hover{transform:translateY(-3px);box-shadow:0 16px 38px #273a2819}.landing-icon{font-size:48px;margin-bottom:12px}.landing-card b{font-size:19px}.landing-card small{font-size:11px;color:#879188;margin-top:7px}@media(max-width:520px){.landing{padding:16px}.landing-grid{gap:10px}.landing-card{min-height:160px;padding:16px 8px}}[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<section class="landing" id="appLanding" hidden>
+ <h1>مرکز بازی ربات</h1>
+ <p>یکی از بخش‌های زیر را انتخاب کن</p>
+ <div class="landing-grid">
+  <a class="landing-card" href="index.html?section=spin"><span class="landing-icon">🎡</span><b>Spin</b><small>گردونه شانس</small></a>
+  <a class="landing-card" href="arena.html"><span class="landing-icon">🏟️</span><b>Arena</b><small>بازی زنده و رقابتی</small></a>
+ </div>
+</section>
 <nav style="display:flex;gap:8px;margin:0 auto 18px;width:min(100%,940px)"><a href="index.html" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#315b36;color:white;text-decoration:none;font-weight:800">🎡 Spin</a><a href="arena.html" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#ffffffd9;border:1px solid #e1e8df;color:#315b36;text-decoration:none;font-weight:800">🏟️ Arena</a></nav>
 <main class="app">
 <header>
@@ -105,6 +114,8 @@ const launch=decodeStartParam(tgApp?.initDataUnsafe?.start_param||query.get("sta
 if(launch.m==="arena"&&launch.s){location.replace("arena.html?session="+encodeURIComponent(launch.s)+"&api="+encodeURIComponent(launch.a||""));}
 const sessionId=launch.s||query.get("session")||"";
 const apiBase=String(launch.a||query.get("api")||"").replace(/\/+$/,"");
+const section=query.get("section")||"";
+if(!sessionId&&!section){document.getElementById("appLanding").hidden=false;document.querySelector("body > nav").hidden=true;document.querySelector("main.app").hidden=true;}
 const initData=tgApp?.initData||"";
 let isCreator=false,loaded=false,sessionStatus="open";
 async function apiRequest(path,body){
@@ -136,7 +147,7 @@ async function saveWheel(){
 }
 async function loadWheel(){
  try{
-  if(!sessionId)throw new Error("شناسه گردونه در لینک وجود ندارد.");
+  if(!sessionId)throw new Error("برای شروع Spin، ابتدا در گروه یا کانال دستور /spin را اجرا کن.");
   const data=await apiRequest("/api/wheel/session?id="+encodeURIComponent(sessionId));
   const wheel=data.wheel;
   people=wheel.participants||[];
@@ -283,7 +294,7 @@ spinBtn.onclick=async()=>{
  }catch(error){toast.textContent=error.message;result.textContent="چرخش انجام نشد";}
  finally{busy=false;render();setEditorState();}
 };
-render();draw();loadWheel();
+render();draw();if(sessionId)loadWheel();else if(section==="spin"){toast.textContent="برای شروع، ابتدا در گروه یا کانال دستور /spin را اجرا کن.";} 
 </script>
 </body>
 </html>
