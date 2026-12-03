@@ -78,6 +78,10 @@ body>nav a{background:#303b40!important;border:1px solid #ffffff16!important;col
 #appLanding h1{color:#f4f8f6}
 @media(max-width:720px){body{padding:16px 10px 32px!important}}
 
+
+/* Prevent the blue selection flash when switching Mini App sections. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+a,button{outline:none}a:focus-visible,button:focus-visible{outline:2px solid #61d6a5;outline-offset:2px}
 </style>
 </head>
 <body>
