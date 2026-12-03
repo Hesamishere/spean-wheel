@@ -126,7 +126,7 @@ async function initializeArena(){
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
   if(!isCreator){$("#playerName").disabled=true;$("#playerPoints").disabled=true;$("#addPlayer").disabled=true;$("#playersList").querySelectorAll("button").forEach(b=>b.disabled=true);}
-  if(d.arena.status==="running"||d.arena.status==="open")pollTimer=setInterval(pollArena,850);
+  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,850);
   render();resize();
  }catch(e){$("#playersList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("#startBtn").disabled=true;resize();}
 }
@@ -184,7 +184,7 @@ function render(){
  save();draw();
 }
 function addPlayer(){
- if(state.busy)return;const name=$('#playerName').value.trim(),points=Number($('#playerPoints').value);
+ if(state.busy||!isCreator||sessionStatus!=='open')return;const name=$('#playerName').value.trim(),points=Number($('#playerPoints').value);
  if(!name){$('#playerName').focus();toast('Enter a player name');return}
  if(!Number.isSafeInteger(points)||points<1){$('#playerPoints').focus();toast('Enter valid points');return}
  const palette=COLORS[state.players.length%COLORS.length];
