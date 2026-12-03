@@ -55,6 +55,11 @@ canvas{width:100%;height:100%;display:block}
 .modal h3{margin:0 0 14px;font-size:16px}.modal input{width:100%;background:#20292d;border:1px solid #ffffff18;border-radius:11px;padding:13px;color:white;margin-bottom:9px;outline:none}
 .modal-actions{display:flex;gap:8px}.modal-actions button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:800}.cancel{background:#3b474c}.confirm{background:#e8f0ed;color:#17221e}
 @media(min-width:500px){body{padding-left:16px;padding-right:16px}.arena{max-height:520px;max-width:520px;margin:auto}.state-btn{max-width:520px;display:block;margin-left:auto;margin-right:auto}}
+
+/* Remove Android/WebView blue tap flash; retain a subtle accessible focus state. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+button,a,input{outline:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #61d6a5;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -77,7 +82,7 @@ canvas{width:100%;height:100%;display:block}
   <section class="panel">
    <div class="panel-head"><span>Players</span><span class="game-id">Game #<b id="gameNo">42857</b></span></div>
    <div id="playersList"></div>
-   <div class="add-row"><input id="playerName" maxlength="20" placeholder="Player name"><input id="playerPoints" type="number" min="1" step="1" inputmode="numeric" placeholder="Points" style="flex:.65"><button id="addPlayer">＋ Add</button></div>
+   <div class="add-row"><input id="playerName" maxlength="20" placeholder="Player name"><input id="playerPoints" type="number" min="1" step="1" inputmode="numeric" placeholder="Points (default 1)" value="1" style="flex:.65"><button id="addPlayer">＋ Add</button></div>
   </section>
   <div class="panel" style="font-size:11px;color:#9eaaa7;text-align:center">Each player's chance is proportional to their points</div>
  </section>
@@ -192,12 +197,12 @@ function render(){
  save();draw();
 }
 function addPlayer(){
- if(state.busy||!isCreator||sessionStatus!=='open')return;const name=$('#playerName').value.trim(),points=Number($('#playerPoints').value);
+ if(state.busy||!isCreator||sessionStatus!=='open')return;const name=$('#playerName').value.trim(),rawPoints=$('#playerPoints').value.trim(),points=rawPoints===''?1:Number(rawPoints);
  if(!name){$('#playerName').focus();toast('Enter a player name');return}
- if(!Number.isSafeInteger(points)||points<1){$('#playerPoints').focus();toast('Enter valid points');return}
+ if(!Number.isSafeInteger(points)||points<1){$('#playerPoints').focus();toast('Points must be a positive whole number');return}
  const palette=COLORS[state.players.length%COLORS.length];
  state.players.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),name,points,color:palette,dark:shade(palette)});
- $('#playerName').value='';$('#playerPoints').value='';state.winner=null;state.ball={x:500,y:500};render();saveRemote().catch(e=>toast(e.message));
+ $('#playerName').value='';$('#playerPoints').value='1';state.winner=null;state.ball={x:500,y:500};render();saveRemote().catch(e=>toast(e.message));
 }
 function shade(hex){let n=parseInt(hex.slice(1),16);return 'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*.78)).join(',')+')'}
 $('#addPlayer').addEventListener('click',addPlayer);
