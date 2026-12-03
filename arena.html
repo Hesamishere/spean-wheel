@@ -250,7 +250,7 @@ function runPhysics(runId){
  const restitution=.91,friction=.19,stopSpeed=7;
  const startedAt=performance.now();
  let previousTime=startedAt,elapsed=0,lastSync=0,syncPending=false;
- const minDuration=7.5,maxDuration=15000;
+ const minDuration=7.5,maxDuration=9000;
  async function finish(){
   if(runId!==gameRunId)return;
   let winner=territories.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)?.p;
