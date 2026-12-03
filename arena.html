@@ -111,9 +111,9 @@ function applySession(a){
  if(a.state&&Number.isFinite(Number(a.state.x))){state.ball={x:Number(a.state.x),y:Number(a.state.y)};state.trail=Array.isArray(a.state.trail)?a.state.trail:[];}
  if(a.status==="running"){state.busy=true;$("#startBtn").textContent=isCreator?"Arena is live — keep this open":"LIVE · Watching Arena";$("#startBtn").disabled=true;}
  if(a.status==="finished"){
-  state.players=[];state.busy=false;state.winner=a.winnerName||"";
+  const finalPoints=total();state.players=[];state.busy=false;state.winner=a.winnerName||"";
   $("#startBtn").textContent="Arena finished";$("#startBtn").disabled=true;
-  if(!lastWinnerShown&&a.winnerName){lastWinnerShown=true;winnerToast(a.winnerName,0);}
+  if(!lastWinnerShown&&a.winnerName){lastWinnerShown=true;winnerToast(a.winnerName,finalPoints);}
  }
  render();
 }
