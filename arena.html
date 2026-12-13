@@ -120,7 +120,8 @@ async function saveRemote(){if(localMode||!isCreator||sessionStatus!=="open")ret
 function applySession(a){
  sessionStatus=a.status;
  if(Array.isArray(a.players))applyPlayers(a.players);
- if(Array.isArray(a.history))state.history=a.history.map((h,i)=>({name:h.name,color:COLORS[i%COLORS.length],total:Number(h.total)||0,round:h.createdAt||i+1,sessionId:h.sessionId}));
+ if(Array.isArray(a.history))state.history=a.history.map((h,i)=>({name:h.name,color:COLORS[i%COLORS.length],total:Number(h.total)||0,round:i+1,sessionId:h.sessionId}));
+ if(Array.isArray(a.playerStats))state.playerStats=a.playerStats;
  if(a.state&&Number.isFinite(Number(a.state.x))){
   state.trail=Array.isArray(a.state.trail)?a.state.trail:[];
   // Every spectator renders the latest server-authoritative position immediately.
@@ -151,7 +152,7 @@ async function initializeArena(){
 }
 
 const $=s=>document.querySelector(s), COLORS=['#f5b8c8','#a9d8c8','#f4d79b','#c7b9ef','#a9d9eb','#edb9d8','#c9dda5','#f0c3a5'];
-const state={players:[],round:42857,history:[],busy:false,winner:null,ball:{x:500,y:500},trail:[],sound:true};
+const state={players:[],round:42857,history:[],playerStats:[],busy:false,winner:null,ball:{x:500,y:500},trail:[],sound:true};
 const canvas=$('#arenaCanvas'),ctx=canvas.getContext('2d');let size=300,dpr=1,raf=0;
 try{const saved=JSON.parse(localStorage.getItem('arena-rebuild-v1')||'null');if(saved){state.players=Array.isArray(saved.players)?saved.players:[];state.round=Number(saved.round)||state.round;state.history=Array.isArray(saved.history)?saved.history:[]}}catch{}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -201,7 +202,7 @@ function render(){
  $('#playerName').disabled=!canEdit;$('#playerPoints').disabled=!canEdit;$('#addPlayer').disabled=!canEdit;
  $('#playerName').placeholder=canEdit?'Player name':isCreator?'Game is locked':'View only · spectators cannot edit';
  $('#startBtn').disabled=state.busy||!isCreator||sessionStatus!=='open'||state.players.length<2;$('#startBtn').textContent=state.busy?(isCreator?'Game in progress':'LIVE · Watching Arena'):sessionStatus==='finished'?'Arena finished':isCreator?'Start live Arena':'Waiting for Arena to start';
- const sorted=[...state.players].sort((a,b)=>b.points-a.points);$('#leaderList').innerHTML=sorted.length?sorted.map((p,i)=>'<div class="leader-row"><span class="rank">#'+(i+1)+'</span><div class="player-avatar" style="background:'+p.color+'">'+esc(p.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(p.name)+'</div><div class="player-sub">'+chance(p).toFixed(1)+'% chance</div></div><b>'+p.points+' ★</b></div>').join(''):'<div class="empty">Leaderboard is empty</div>';
+ const sorted=state.playerStats.length?[...state.playerStats]:[...state.players].map(p=>({player_name:p.name,games:0,wins:0,points_total:p.points})).sort((a,b)=>b.wins-a.wins||b.points_total-a.points_total);$('#leaderList').innerHTML=sorted.length?sorted.map((p,i)=>'<div class="leader-row"><span class="rank">#'+(i+1)+'</span><div class="player-avatar" style="background:'+COLORS[i%COLORS.length]+'">'+esc((p.player_name||p.name||'?')[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(p.player_name||p.name||'Player')+'</div><div class="player-sub">'+(Number(p.games)||0)+' games · '+(Number(p.wins)||0)+' wins</div></div><b>'+(Number(p.points_total)||0)+' ★</b></div>').join(''):'<div class="empty">Leaderboard is empty</div>';
  $('#historyList').innerHTML=state.history.length?state.history.map(h=>'<div class="history-row"><div class="player-avatar" style="background:'+h.color+'">'+esc(h.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(h.name)+'</div><div class="player-sub">Game #'+h.round+'</div></div><b>'+h.total+' ★</b></div>').join(''):'<div class="empty">No winners yet</div>';
  save();draw();
 }
