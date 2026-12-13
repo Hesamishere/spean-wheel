@@ -127,7 +127,7 @@ async function connectLive(){
  liveConnecting=true;
  try{
   const auth=await apiRequest("/api/arena/ticket",{id:sessionId});
-  const socket=new WebSocket(apiBase.replace(/^http/,"ws")+"/api/arena/live?ticket="+encodeURIComponent(auth.ticket));liveSocket=socket;
+  const socket=new WebSocket(apiBase.replace(/^http/,"ws")+"/api/arena/live?id="+encodeURIComponent(sessionId)+"&ticket="+encodeURIComponent(auth.ticket));liveSocket=socket;
   socket.onopen=()=>{liveConnecting=false;liveRetryDelay=1000;const queued=liveQueue;liveQueue=[];queued.forEach(m=>socket.send(JSON.stringify(m)));};
   socket.onmessage=e=>{try{applyLiveMessage(JSON.parse(e.data));}catch(err){console.log("Arena live message error",err);}};
   socket.onerror=()=>socket.close();
