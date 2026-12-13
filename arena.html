@@ -107,7 +107,10 @@ let viewerTarget=null,viewerFrom=null,viewerStart=0,viewerAnimating=false;
 let liveFrom=null,liveTarget=null,liveAt=0,liveAnimationFrame=0;
 function animateViewer(){
  if(!liveTarget||sessionStatus!=="running"){liveAnimationFrame=0;return;}
- const t=Math.min(1,(performance.now()-liveAt)/120);
+ const t=Math.min(1,(performance.now()-liveAt)/85);
+ // Interpolate from the previous authoritative server sample, not the current
+ // rendered position. Restarting from the rendered position on every packet
+ // compounds delay and makes the ball trail behind the server indefinitely.
  state.ball={x:liveFrom.x+(liveTarget.x-liveFrom.x)*t,y:liveFrom.y+(liveTarget.y-liveFrom.y)*t};
  draw();
  if(t<1)liveAnimationFrame=requestAnimationFrame(animateViewer);else liveAnimationFrame=0;
@@ -146,7 +149,8 @@ function applyLiveMessage(data){
   render();if(data.status==="finished")pollArena();return;
  }
  if(data.type==="state"&&data.state){
-  sessionStatus="running";state.busy=true;liveFrom={x:state.ball.x,y:state.ball.y};
+  sessionStatus="running";state.busy=true;
+  liveFrom=liveTarget?{x:liveTarget.x,y:liveTarget.y}:{x:state.ball.x,y:state.ball.y};
   liveTarget={x:Number(data.state.x),y:Number(data.state.y)};liveAt=performance.now();state.trail=data.state.trail||[];
   if(!liveAnimationFrame)liveAnimationFrame=requestAnimationFrame(animateViewer);return;
  }
