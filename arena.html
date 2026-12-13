@@ -104,19 +104,61 @@ const tgApp=window.Telegram?.WebApp;if(tgApp){tgApp.ready();tgApp.expand();}
 const qs=new URLSearchParams(location.search),sessionId=qs.get("session")||"",apiBase=(qs.get("api")||"").replace(/\/+$/,""),initData=tgApp?.initData||"";
 const localMode=!sessionId||!apiBase||!initData;let isCreator=false,sessionStatus="open",pollTimer=null,lastWinnerShown=false;
 let viewerTarget=null,viewerFrom=null,viewerStart=0,viewerAnimating=false;
+let liveFrom=null,liveTarget=null,liveAt=0,liveAnimationFrame=0;
 function animateViewer(){
- if(!viewerTarget||isCreator||sessionStatus!=="running"){viewerAnimating=false;return;}
- const t=Math.min(1,(performance.now()-viewerStart)/250),e=1-Math.pow(1-t,3);
- state.ball={x:viewerFrom.x+(viewerTarget.x-viewerFrom.x)*e,y:viewerFrom.y+(viewerTarget.y-viewerFrom.y)*e};
- draw();if(t<1)requestAnimationFrame(animateViewer);else viewerAnimating=false;
+ if(!liveTarget||sessionStatus!=="running"){liveAnimationFrame=0;return;}
+ const t=Math.min(1,(performance.now()-liveAt)/120);
+ state.ball={x:liveFrom.x+(liveTarget.x-liveFrom.x)*t,y:liveFrom.y+(liveTarget.y-liveFrom.y)*t};
+ draw();
+ if(t<1)liveAnimationFrame=requestAnimationFrame(animateViewer);else liveAnimationFrame=0;
 }
 async function apiRequest(path,body){
  if(!apiBase||!initData)throw new Error("Arena را باید از داخل تلگرام باز کنی.");
  const r=await fetch(apiBase+path,{method:body?"POST":"GET",cache:"no-store",headers:{"content-type":"application/json","X-Telegram-Init-Data":initData},...(body?{body:JSON.stringify(body)}:{})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"ارتباط با سرور ناموفق بود.");return d;
 }
+let liveSocket=null,liveConnecting=false,liveRetryDelay=1000,liveRetryTimer=null,liveQueue=[];
+function sendLive(message){
+ if(liveSocket&&liveSocket.readyState===WebSocket.OPEN){liveSocket.send(JSON.stringify(message));return;}
+ liveQueue.push(message);if(!liveConnecting)connectLive();
+}
+async function connectLive(){
+ if(localMode||liveConnecting||(liveSocket&&liveSocket.readyState===WebSocket.OPEN))return;
+ liveConnecting=true;
+ try{
+  const auth=await apiRequest("/api/arena/ticket",{id:sessionId});
+  const socket=new WebSocket(apiBase.replace(/^http/,"ws")+"/api/arena/live?ticket="+encodeURIComponent(auth.ticket));liveSocket=socket;
+  socket.onopen=()=>{liveConnecting=false;liveRetryDelay=1000;const queued=liveQueue;liveQueue=[];queued.forEach(m=>socket.send(JSON.stringify(m)));};
+  socket.onmessage=e=>{try{applyLiveMessage(JSON.parse(e.data));}catch(err){console.log("Arena live message error",err);}};
+  socket.onerror=()=>socket.close();
+  socket.onclose=()=>{liveConnecting=false;if(sessionStatus!=="finished"&&!document.hidden){clearTimeout(liveRetryTimer);liveRetryTimer=setTimeout(connectLive,liveRetryDelay);liveRetryDelay=Math.min(10000,liveRetryDelay*1.7);}};
+ }catch(e){liveConnecting=false;if(sessionStatus!=="finished"&&!document.hidden){clearTimeout(liveRetryTimer);liveRetryTimer=setTimeout(connectLive,liveRetryDelay);liveRetryDelay=Math.min(10000,liveRetryDelay*1.7);}}
+}
+function applyLiveMessage(data){
+ if(data.type==="error"){if(sessionStatus==="open"){state.busy=false;render();}toast(data.message||"ارتباط زنده با خطا روبه‌رو شد.");return;}
+ if(Array.isArray(data.players))applyPlayers(data.players);
+ if(data.type==="snapshot"){
+  sessionStatus=data.status||sessionStatus;
+  if(data.state){state.trail=data.state.trail||[];state.ball={x:Number(data.state.x)||500,y:Number(data.state.y)||500};}
+  if(data.status==="running")state.busy=true;
+  if(data.status==="open")state.busy=false;
+  if(data.status==="finished"){state.busy=false;state.winner=data.winnerName||"";}
+  render();if(data.status==="finished")pollArena();return;
+ }
+ if(data.type==="state"&&data.state){
+  sessionStatus="running";state.busy=true;liveFrom={x:state.ball.x,y:state.ball.y};
+  liveTarget={x:Number(data.state.x),y:Number(data.state.y)};liveAt=performance.now();state.trail=data.state.trail||[];
+  if(!liveAnimationFrame)liveAnimationFrame=requestAnimationFrame(animateViewer);return;
+ }
+ if(data.type==="finished"){
+  sessionStatus="finished";state.busy=false;state.winner=data.winnerName||"";
+  if(data.state)state.ball={x:Number(data.state.x)||500,y:Number(data.state.y)||500};
+  state.trail=[];render();winnerToast(state.winner,total());
+  if(liveSocket){liveSocket.close();liveSocket=null;}pollArena();
+ }
+}
 function applyPlayers(rows){state.players=(rows||[]).map((p,i)=>{const color=COLORS[i%COLORS.length];return {id:p.id,name:p.name,points:p.points,color,dark:shade(color)}})}
-async function saveRemote(){if(localMode||!isCreator||sessionStatus!=="open")return;await apiRequest("/api/arena/save",{id:sessionId,players:state.players.map(p=>({id:p.id,name:p.name,points:p.points}))});}
+async function saveRemote(){if(localMode||!isCreator||sessionStatus!=="open")return;await apiRequest("/api/arena/save",{id:sessionId,players:state.players.map(p=>({id:p.id,name:p.name,points:p.points}))});sendLive({type:"refresh"});}
 function applySession(a){
  sessionStatus=a.status;
  if(Array.isArray(a.players))applyPlayers(a.players);
@@ -146,8 +188,7 @@ async function initializeArena(){
  if(localMode){isCreator=true;sessionStatus="open";$("#startBtn").textContent="Start local Arena";render();resize();return;}
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
-  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,200);
-  render();resize();
+  render();resize();connectLive();
  }catch(e){$("#playersList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("#startBtn").disabled=true;resize();}
 }
 
@@ -231,8 +272,11 @@ async function startGame(){
  if(state.busy||!isCreator||sessionStatus!=='open'||state.players.length<2)return;
  const runId=++gameRunId;
  state.busy=true;state.trail=[];state.ball={x:500,y:500};render();
- try{if(!localMode){await saveRemote();await apiRequest('/api/arena/start',{id:sessionId});}sessionStatus='running';}catch(e){state.busy=false;render();toast(e.message);return;}
- // A replay gets a visible 3-second countdown before the ball is launched.
+ if(!localMode){
+  try{await saveRemote();sendLive({type:"start"});}catch(e){state.busy=false;render();toast(e.message);}
+  return;
+ }
+ sessionStatus='running'; // A replay gets a visible 3-second countdown before the ball is launched.
  if(state.winner){
   const overlay=$('#countdown');let remaining=3;
   const tick=()=>{
