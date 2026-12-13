@@ -138,7 +138,6 @@ async function initializeArena(){
  if(localMode){isCreator=true;sessionStatus="open";$("#startBtn").textContent="Start local Arena";render();resize();return;}
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
-  if(!isCreator){$("#playerName").disabled=true;$("#playerPoints").disabled=true;$("#addPlayer").disabled=true;$("#playersList").querySelectorAll("button").forEach(b=>b.disabled=true);}
   if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,250);
   render();resize();
  }catch(e){$("#playersList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("#startBtn").disabled=true;resize();}
@@ -190,7 +189,10 @@ function draw(){
 }
 function render(){
  const t=total();$('#total').textContent=t;$('#dailyTotal').textContent=t+' ★';$('#gameNo').textContent=state.round;
- $('#playersList').innerHTML=state.players.length?state.players.map(p=>'<div class="player"><div class="player-avatar" style="background:'+p.color+'">'+esc(p.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(p.name)+'</div><div class="player-sub">Chance '+chance(p).toFixed(2)+'%</div></div><div class="player-score">'+p.points+' ★</div><div class="player-tools"><button class="tiny" data-action="minus" data-id="'+p.id+'">−</button><button class="tiny" data-action="plus" data-id="'+p.id+'">+</button><button class="tiny" data-action="remove" data-id="'+p.id+'">×</button></div></div>').join(''):'<div class="empty">No players yet. Add at least two players.</div>';
+ const canEdit=!localMode&&isCreator&&sessionStatus==='open'&&!state.busy;
+ $('#playersList').innerHTML=state.players.length?state.players.map(p=>'<div class="player"><div class="player-avatar" style="background:'+p.color+'">'+esc(p.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(p.name)+'</div><div class="player-sub">Chance '+chance(p).toFixed(2)+'%</div></div><div class="player-score">'+p.points+' ★</div><div class="player-tools">'+(canEdit?'<button class="tiny" data-action="minus" data-id="'+p.id+'">−</button><button class="tiny" data-action="plus" data-id="'+p.id+'">+</button><button class="tiny" data-action="remove" data-id="'+p.id+'">×</button>':'')+'</div></div>').join(''):'<div class="empty">No players yet. Add at least two players.</div>';
+ $('#playerName').disabled=!canEdit;$('#playerPoints').disabled=!canEdit;$('#addPlayer').disabled=!canEdit;
+ $('#playerName').placeholder=canEdit?'Player name':isCreator?'Game is locked':'View only · spectators cannot edit';
  $('#startBtn').disabled=state.busy||!isCreator||sessionStatus!=='open'||state.players.length<2;$('#startBtn').textContent=state.busy?(isCreator?'Game in progress':'LIVE · Watching Arena'):sessionStatus==='finished'?'Arena finished':isCreator?'Start live Arena':'Waiting for Arena to start';
  const sorted=[...state.players].sort((a,b)=>b.points-a.points);$('#leaderList').innerHTML=sorted.length?sorted.map((p,i)=>'<div class="leader-row"><span class="rank">#'+(i+1)+'</span><div class="player-avatar" style="background:'+p.color+'">'+esc(p.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(p.name)+'</div><div class="player-sub">'+chance(p).toFixed(1)+'% chance</div></div><b>'+p.points+' ★</b></div>').join(''):'<div class="empty">Leaderboard is empty</div>';
  $('#historyList').innerHTML=state.history.length?state.history.map(h=>'<div class="history-row"><div class="player-avatar" style="background:'+h.color+'">'+esc(h.name[0].toUpperCase())+'</div><div class="player-info"><div class="player-name">'+esc(h.name)+'</div><div class="player-sub">Game #'+h.round+'</div></div><b>'+h.total+' ★</b></div>').join(''):'<div class="empty">No winners yet</div>';
