@@ -112,18 +112,25 @@ function animateViewer(){
 }
 async function apiRequest(path,body){
  if(!apiBase||!initData)throw new Error("Arena را باید از داخل تلگرام باز کنی.");
- const r=await fetch(apiBase+path,{method:body?"POST":"GET",headers:{"content-type":"application/json","X-Telegram-Init-Data":initData},...(body?{body:JSON.stringify(body)}:{})});
+ const r=await fetch(apiBase+path,{method:body?"POST":"GET",cache:"no-store",headers:{"content-type":"application/json","X-Telegram-Init-Data":initData},...(body?{body:JSON.stringify(body)}:{})});
  const d=await r.json();if(!r.ok)throw new Error(d.error||"ارتباط با سرور ناموفق بود.");return d;
 }
 function applyPlayers(rows){state.players=(rows||[]).map((p,i)=>{const color=COLORS[i%COLORS.length];return {id:p.id,name:p.name,points:p.points,color,dark:shade(color)}})}
 async function saveRemote(){if(localMode||!isCreator||sessionStatus!=="open")return;await apiRequest("/api/arena/save",{id:sessionId,players:state.players.map(p=>({id:p.id,name:p.name,points:p.points}))});}
 function applySession(a){
  sessionStatus=a.status;
- if(a.status!=="finished"&&Array.isArray(a.players))applyPlayers(a.players);
- if(a.state&&Number.isFinite(Number(a.state.x))){state.trail=Array.isArray(a.state.trail)?a.state.trail:[];if(!isCreator&&a.status==="running"){viewerFrom={x:state.ball.x,y:state.ball.y};viewerTarget={x:Number(a.state.x),y:Number(a.state.y)};viewerStart=performance.now();if(!viewerAnimating){viewerAnimating=true;requestAnimationFrame(animateViewer);}}else state.ball={x:Number(a.state.x),y:Number(a.state.y)};}
+ if(Array.isArray(a.players))applyPlayers(a.players);
+ if(Array.isArray(a.history))state.history=a.history.map((h,i)=>({name:h.name,color:COLORS[i%COLORS.length],total:Number(h.total)||0,round:h.createdAt||i+1,sessionId:h.sessionId}));
+ if(a.state&&Number.isFinite(Number(a.state.x))){
+  state.trail=Array.isArray(a.state.trail)?a.state.trail:[];
+  // Every spectator renders the latest server-authoritative position immediately.
+  // Avoid overlapping interpolation loops that can leave viewers behind the live state.
+  state.ball={x:Number(a.state.x),y:Number(a.state.y)};
+  viewerTarget=null;viewerAnimating=false;
+ }
  if(a.status==="running"){state.busy=true;$("#startBtn").textContent=isCreator?"Arena is live — keep this open":"LIVE · Watching Arena";$("#startBtn").disabled=true;}
  if(a.status==="finished"){
-  state.players=[];state.busy=false;state.winner=a.winnerName||"";
+  state.busy=false;state.winner=a.winnerName||"";
   $("#startBtn").textContent="Arena finished";$("#startBtn").disabled=true;
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
   if(!lastWinnerShown&&a.winnerName){lastWinnerShown=true;toast("🏆 "+a.winnerName+" برنده Arena شد!");}
@@ -138,7 +145,7 @@ async function initializeArena(){
  if(localMode){isCreator=true;sessionStatus="open";$("#startBtn").textContent="Start local Arena";render();resize();return;}
  try{
   const d=await apiRequest("/api/arena/session?id="+encodeURIComponent(sessionId));isCreator=!!d.arena.isCreator;applySession(d.arena);
-  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,250);
+  if(!isCreator&&(d.arena.status==="running"||d.arena.status==="open"))pollTimer=setInterval(pollArena,200);
   render();resize();
  }catch(e){$("#playersList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("#startBtn").disabled=true;resize();}
 }
@@ -268,9 +275,9 @@ function runPhysics(runId){
   state.busy=false;state.winner=winner.id;
   state.history.unshift({name:winner.name,color:winner.color,total:roundPoints,round:state.round});
   state.history=state.history.slice(0,40);state.round++;
-  // Clear the entire player roster after each completed round.
-  state.players=[];
+  // Keep the completed roster visible; the authoritative copy is stored in D1.
   state.trail=[];render();winnerToast(winner.name,roundPoints);
+  if(!localMode)pollArena();
  }
  function frame(now){
   if(runId!==gameRunId)return;
