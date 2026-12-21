@@ -158,7 +158,7 @@ async function sendMove(from,to,promotion){
  try{
   const data=await api("/api/chess/move",{id:sessionId,from,to,promotion});
   applyServerGame(data.game,{from,to});
- }catch(e){statusEl.textContent=e.message;await loadGame(true);}
+ }catch(e){const message=e.message;await loadGame(true);statusEl.textContent=message;}
  finally{busy=false;renderBoard();}
 }
 function applyServerGame(info,move){
