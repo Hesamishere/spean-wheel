@@ -162,13 +162,16 @@ async function sendMove(from,to,promotion){
  finally{busy=false;renderBoard();}
 }
 function applyServerGame(info,move){
+ const previousFen=gameInfo?.fen,previousSelection=selected;
  gameInfo=info;game=new Chess(info.fen);myColor=info.color;
  if(move)lastMove=move;
  else {const history=game.history({verbose:true});lastMove=history.length?{from:history.at(-1).from,to:history.at(-1).to}:null;}
  document.getElementById("whiteName").textContent=info.white.name;
  document.getElementById("blackName").textContent=info.black.name;
  document.getElementById("gameTag").textContent=info.status==="finished"?"پایان بازی":(myColor==="w"?"بازیکن سفید":"بازیکن سیاه");
- app.hidden=false;errorBox.hidden=true;clearSelection();
+ app.hidden=false;errorBox.hidden=true;
+ if(previousFen===info.fen&&previousSelection&&info.status==="active"&&game.turn()===myColor){selected=previousSelection;legalTargets=game.moves({square:selected,verbose:true});}
+ else clearSelection();
 }
 async function loadGame(silent=false){
  if(polling)return;
