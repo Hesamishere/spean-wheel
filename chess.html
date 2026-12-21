@@ -20,7 +20,7 @@ body{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 12px calc(22px
 .player{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}
 .player.active{border-color:var(--green);box-shadow:inset 0 0 0 1px #61d6a533}
 .player small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
-.player strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.player strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}\n.clock{display:block;margin-top:7px;font:800 21px ui-monospace,monospace;letter-spacing:1px;color:var(--text);direction:ltr;text-align:right}\n.player.active .clock{color:var(--green)}
 .board-wrap{background:#151c20;border:1px solid #ffffff14;border-radius:18px;padding:8px;box-shadow:0 12px 32px #0004}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;overflow:hidden;border-radius:10px;direction:ltr;touch-action:manipulation}
 .square{position:relative;border:0;border-radius:0;padding:0;display:grid;place-items:center;min-width:0;aspect-ratio:1}
@@ -57,8 +57,8 @@ button.action:disabled{opacity:.45}
 <div class="top"><div class="brand">♟ <span>CHESS</span> · شطرنج</div><div class="pill" id="gameTag">در حال اتصال...</div></div>
 <div id="app" hidden>
  <div class="players">
-  <div class="player" id="whitePlayer"><small>⚪ سفید</small><strong id="whiteName">—</strong></div>
-  <div class="player" id="blackPlayer"><small>⚫ سیاه</small><strong id="blackName">—</strong></div>
+  <div class="player" id="whitePlayer"><small>⚪ سفید</small><strong id="whiteName">—</strong><span class="clock" id="whiteClock">10:00</span></div>
+  <div class="player" id="blackPlayer"><small>⚫ سیاه</small><strong id="blackName">—</strong><span class="clock" id="blackClock">10:00</span></div>
  </div>
  <div class="board-wrap"><div class="board" id="board" aria-label="صفحه شطرنج"></div></div>
  <div class="status" id="status">در حال بارگذاری بازی...</div>
@@ -81,7 +81,7 @@ const initData=tg?.initData||"";
 const app=document.getElementById("app"),errorBox=document.getElementById("error");
 const boardEl=document.getElementById("board"),statusEl=document.getElementById("status");
 const glyph={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟︎"};
-let game=null,gameInfo=null,myColor=null,selected=null,legalTargets=[],busy=false,polling=false,lastMove=null,syncVersion=0;
+let game=null,gameInfo=null,myColor=null,selected=null,legalTargets=[],busy=false,polling=false,lastMove=null,syncVersion=0,clockBaseAt=0;
 const pieceColor=p=>p?.color||null;
 function showError(message){app.hidden=true;errorBox.hidden=false;errorBox.textContent=message;}
 async function api(path,body){
@@ -91,13 +91,30 @@ async function api(path,body){
  if(!res.ok)throw new Error(data.error||"ارتباط با سرور ناموفق بود.");
  return data;
 }
+function formatClock(ms){
+ const total=Math.max(0,Math.ceil(ms/1000)),minutes=Math.floor(total/60),seconds=total%60;
+ return String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+}
+function renderClocks(){
+ if(!gameInfo)return;
+ let white=Number(gameInfo.clocks?.whiteMs??600000),black=Number(gameInfo.clocks?.blackMs??600000);
+ if(gameInfo.status==="active"&&clockBaseAt){
+  const elapsed=Math.max(0,Date.now()-clockBaseAt);
+  if(gameInfo.turn==="w")white=Math.max(0,white-elapsed);
+  if(gameInfo.turn==="b")black=Math.max(0,black-elapsed);
+ }
+ document.getElementById("whiteClock").textContent=formatClock(white);
+ document.getElementById("blackClock").textContent=formatClock(black);
+ document.getElementById("whiteClock").style.color=white<=10000&&gameInfo.status==="active"?"var(--gold)":"";
+ document.getElementById("blackClock").style.color=black<=10000&&gameInfo.status==="active"?"var(--gold)":"";
+}
 function setStatus(){
  if(!gameInfo)return;
  statusEl.classList.remove("check");
  if(gameInfo.status==="finished"){
   const winner=String(gameInfo.winnerId||"");
   const winnerName=winner===String(gameInfo.white.id)?gameInfo.white.name:winner===String(gameInfo.black.id)?gameInfo.black.name:"";
-  statusEl.textContent=winnerName?(gameInfo.result==="resigned"?"🏳️ "+winnerName+" برنده شد؛ حریف تسلیم شد.":"🏆 "+winnerName+" برنده شد؛ کیش‌ومات!"):"🤝 بازی مساوی شد.";
+  statusEl.textContent=winnerName?(gameInfo.result==="resigned"?"🏳️ "+winnerName+" برنده شد؛ حریف تسلیم شد.":gameInfo.result==="timeout"?"⏱ زمان حریف تمام شد؛ "+winnerName+" برنده شد.":"🏆 "+winnerName+" برنده شد؛ کیش‌ومات!"):"🤝 بازی مساوی شد.";
   return;
  }
  const turn=game.turn(),mine=turn===myColor;
@@ -129,7 +146,7 @@ function renderBoard(){
   boardEl.append(el);
  }
  renderHistory();setStatus();
- document.getElementById("resign").disabled=gameInfo.status!=="active"||busy;
+ document.getElementById("resign").disabled=gameInfo.status!=="active"||busy;\n renderClocks();
 }
 function clearSelection(){selected=null;legalTargets=[];}
 function clickSquare(square){
@@ -204,7 +221,7 @@ document.getElementById("resign").addEventListener("click",async()=>{
 });
 document.getElementById("promotion").addEventListener("click",e=>{if(e.target.id==="promotion")e.currentTarget.style.display="none";});
 if(!sessionId)showError("شناسه بازی پیدا نشد. از دکمه ورود به صفحه شطرنج در گروه استفاده کن.");
-else loadGame().then(()=>{if(gameInfo)setInterval(()=>loadGame(true),650);});
+else loadGame().then(()=>{if(gameInfo){setInterval(()=>loadGame(true),650);setInterval(renderClocks,200);}});
 </script>
 </body>
 </html>
