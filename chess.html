@@ -145,7 +145,8 @@ function renderBoard(){
   boardEl.append(el);
  }
  renderHistory();setStatus();
- document.getElementById("resign").disabled=gameInfo.status!=="active"||busy;\n renderClocks();
+ document.getElementById("resign").disabled=gameInfo.status!=="active"||busy;
+ renderClocks();
 }
 function clearSelection(){selected=null;legalTargets=[];}
 function clickSquare(square){
