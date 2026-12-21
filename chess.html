@@ -185,12 +185,12 @@ async function sendMove(from,to,promotion){
 function applyServerGame(info,move){
  const previousFen=gameInfo?.fen,previousSelection=selected;
  const nextGame=new Chess(info.fen);
- gameInfo=info;game=nextGame;myColor=info.color;
+ gameInfo=info;game=nextGame;myColor=info.color;clockBaseAt=Date.now();
  if(move)lastMove=move;
  else {const history=game.history({verbose:true});lastMove=history.length?{from:history.at(-1).from,to:history.at(-1).to}:null;}
  document.getElementById("whiteName").textContent=info.white.name;
  document.getElementById("blackName").textContent=info.black.name;
- document.getElementById("gameTag").textContent=info.status==="finished"?"پایان بازی":(myColor==="w"?"بازیکن سفید":"بازیکن سیاه");
+ document.getElementById("gameTag").textContent=info.status==="finished"?"پایان بازی":({rapid:"Rapid · 10+0",blitz:"Blitz · 3+2",bullet:"Bullet · 1+0"}[info.timeControl]||"Rapid · 10+0");
  app.hidden=false;errorBox.hidden=true;
  if(previousFen===info.fen&&previousSelection&&info.status==="active"&&game.turn()===myColor){selected=previousSelection;legalTargets=game.moves({square:selected,verbose:true});}
  else clearSelection();
