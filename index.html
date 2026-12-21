@@ -156,6 +156,7 @@ function decodeStartParam(value){
 const query=new URLSearchParams(location.search);
 const launch=decodeStartParam(tgApp?.initDataUnsafe?.start_param||query.get("startapp"));
 if(launch.m==="arena"&&launch.s){location.replace("arena.html?session="+encodeURIComponent(launch.s)+"&api="+encodeURIComponent(launch.a||""));}
+if(launch.m==="chess"&&launch.s){location.replace("chess.html?session="+encodeURIComponent(launch.s)+"&api="+encodeURIComponent(launch.a||""));}
 const sessionId=launch.s||query.get("session")||"";
 const apiBase=String(launch.a||query.get("api")||"").replace(/\/+$/,"");
 const section=query.get("section")||"";
