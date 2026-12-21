@@ -113,7 +113,7 @@ function setStatus(){
  if(gameInfo.status==="finished"){
   const winner=String(gameInfo.winnerId||"");
   const winnerName=winner===String(gameInfo.white.id)?gameInfo.white.name:winner===String(gameInfo.black.id)?gameInfo.black.name:"";
-  statusEl.textContent=winnerName?(gameInfo.result==="resigned"?"🏳️ "+winnerName+" برنده شد؛ حریف تسلیم شد.":gameInfo.result==="timeout"?"⏱ زمان حریف تمام شد؛ "+winnerName+" برنده شد.":"🏆 "+winnerName+" برنده شد؛ کیش‌ومات!"):"🤝 بازی مساوی شد.";
+  statusEl.textContent=winnerName?(gameInfo.result==="resigned"?"🏳️ "+winnerName+" برنده شد؛ حریف تسلیم شد.":gameInfo.result==="timeout"?(String(gameInfo.winnerId)===String(myColor==="w"?gameInfo.white.id:gameInfo.black.id)?"⏱ زمان حریف تمام شد؛ تو برنده شدی.":"⏱ زمان تو تمام شد؛ "+winnerName+" برنده شد."):"🏆 "+winnerName+" برنده شد؛ کیش‌ومات!"):"🤝 بازی مساوی شد.";
   return;
  }
  const turn=game.turn(),mine=turn===myColor;
