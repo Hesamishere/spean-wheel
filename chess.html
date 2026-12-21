@@ -24,10 +24,10 @@ body{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 12px calc(22px
 .board-wrap{background:#151c20;border:1px solid #ffffff14;border-radius:18px;padding:8px;box-shadow:0 12px 32px #0004}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;overflow:hidden;border-radius:10px;direction:ltr;touch-action:manipulation}
 .square{position:relative;border:0;border-radius:0;padding:0;display:grid;place-items:center;min-width:0;aspect-ratio:1}
-.light{background:#e8dfc9}.dark{background:#77917f}
+.light{background:#eeeccf}.dark{background:#78965a}
 .square.selected{box-shadow:inset 0 0 0 4px #f2c94c}
 .square.last{background-image:linear-gradient(#f2c94c55,#f2c94c55)}
-.square .piece{font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:clamp(28px,8.2vw,56px);line-height:1;position:relative;z-index:1}
+.square .piece{font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:clamp(34px,10.2vw,68px);font-weight:900;line-height:1;position:relative;z-index:1;paint-order:stroke fill;-webkit-text-stroke:1px #242424;filter:drop-shadow(0 1px 1px #0005)}
 .square .white{color:#fffdf4;text-shadow:0 1px 2px #20272b,1px 0 1px #20272b,-1px 0 1px #20272b}
 .square .black{color:#172126;text-shadow:0 1px 1px #fff5}
 .square .coord{position:absolute;font:700 9px system-ui;opacity:.65}
@@ -108,7 +108,7 @@ function setStatus(){
  document.getElementById("blackPlayer").classList.toggle("active",turn==="b");
 }
 function renderHistory(){
- const history=game.history();
+ const history=Array.isArray(gameInfo?.moves)?gameInfo.moves:game.history();
  document.getElementById("moves").textContent=history.length?history.reduce((out,m,i)=>{if(i%2===0)out.push((Math.floor(i/2)+1)+". "+m);else out[out.length-1]+="   "+m;return out;},[]).join("   "):"هنوز حرکتی انجام نشده";
 }
 function renderBoard(){
@@ -155,8 +155,12 @@ function showPromotion(from,to){
  overlay.style.display="grid";
 }
 async function sendMove(from,to,promotion){
- busy=true;renderBoard();
+ busy=true;
  try{
+  const optimistic=game.move({from,to,promotion});
+  if(!optimistic)throw new Error("این حرکت مجاز نیست.");
+  gameInfo={...gameInfo,fen:game.fen(),moves:[...(gameInfo.moves||[]),optimistic.san]};
+  lastMove={from,to};clearSelection();renderBoard();
   const data=await api("/api/chess/move",{id:sessionId,from,to,promotion});
   applyServerGame(data.game,{from,to});
  }catch(e){const message=e.message;await loadGame(true);statusEl.textContent=message;}
@@ -198,7 +202,7 @@ document.getElementById("resign").addEventListener("click",async()=>{
 });
 document.getElementById("promotion").addEventListener("click",e=>{if(e.target.id==="promotion")e.currentTarget.style.display="none";});
 if(!sessionId)showError("شناسه بازی پیدا نشد. از دکمه ورود به صفحه شطرنج در گروه استفاده کن.");
-else loadGame().then(()=>{if(gameInfo)setInterval(()=>loadGame(true),1400);});
+else loadGame().then(()=>{if(gameInfo)setInterval(()=>loadGame(true),650);});
 </script>
 </body>
 </html>
