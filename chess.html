@@ -7,6 +7,7 @@
 <title>شطرنج دونفره</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>if(typeof Chess==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"><\\/script>')}</script>
 <style>
 :root{color-scheme:dark;--bg:#20272b;--panel:#2b3439;--panel2:#354147;--line:#ffffff16;--text:#f2f6f4;--muted:#a5b2ae;--green:#61d6a5;--gold:#e4c47d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -163,7 +164,8 @@ async function sendMove(from,to,promotion){
 }
 function applyServerGame(info,move){
  const previousFen=gameInfo?.fen,previousSelection=selected;
- gameInfo=info;game=new Chess(info.fen);myColor=info.color;
+ const nextGame=new Chess(info.fen);
+ gameInfo=info;game=nextGame;myColor=info.color;
  if(move)lastMove=move;
  else {const history=game.history({verbose:true});lastMove=history.length?{from:history.at(-1).from,to:history.at(-1).to}:null;}
  document.getElementById("whiteName").textContent=info.white.name;
@@ -181,7 +183,7 @@ async function loadGame(silent=false){
   const previous=gameInfo?.fen;
   applyServerGame(data.game);
   if(!silent&&previous&&previous!==data.game.fen)statusEl.textContent="حرکت حریف ثبت شد.";
- }catch(e){if(!gameInfo)showError(e.message);else if(!silent)statusEl.textContent=e.message;}
+ }catch(e){if(!gameInfo||app.hidden)showError(e.message||"بارگذاری صفحه شطرنج ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کن.");else if(!silent)statusEl.textContent=e.message;}
  finally{polling=false;}
 }
 document.getElementById("refresh").addEventListener("click",()=>loadGame());
