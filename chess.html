@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#20272b">
 <title>شطرنج دونفره</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.4.0/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#20272b;--panel:#2b3439;--panel2:#354147;--line:#ffffff16;--text:#f2f6f4;--muted:#a5b2ae;--green:#61d6a5;--gold:#e4c47d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -37,7 +37,7 @@ body{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 12px calc(22px
 .status{background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:12px 0;padding:12px 14px;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:700}
 .status.check{color:var(--gold)}
 .actions{display:flex;gap:9px;margin-top:11px}
-button.action{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);color:var(--text);font:700 12px inherit}
+button.action{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);color:var(--text);font:700 12px system-ui}
 button.action.primary{background:var(--green);color:#14231d;border-color:transparent}
 button.action:disabled{opacity:.45}
 .history{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px}
@@ -100,7 +100,7 @@ function setStatus(){
   return;
  }
  const turn=game.turn(),mine=turn===myColor;
- const inCheck=game.isCheck();
+ const inCheck=game.in_check();
  statusEl.textContent=(mine?"نوبت توست":"نوبت حریف است")+(inCheck?" · کیش!":"");
  if(inCheck)statusEl.classList.add("check");
  document.getElementById("whitePlayer").classList.toggle("active",turn==="w");
