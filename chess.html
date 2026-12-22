@@ -23,9 +23,9 @@ body{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 12px calc(22px
 .player strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .clock{display:block;margin-top:7px;font:800 21px ui-monospace,monospace;letter-spacing:1px;color:var(--text);direction:ltr;text-align:right}\n.player.active .clock{color:var(--green)}
 .captured{min-height:25px;display:flex;align-items:center;gap:1px;direction:ltr;flex-wrap:wrap;margin-top:5px;color:#c9d2cd;font-size:19px;line-height:1}
-.captured .taken{display:inline-block;filter:drop-shadow(0 1px 1px #0008)}
-.captured .taken.white{color:#fffdf4;text-shadow:0 1px 2px #111}
-.captured .taken.black{color:#141b18;text-shadow:0 1px 1px #e9eee7}
+.captured .taken{display:inline-block;filter:none;text-shadow:none;-webkit-text-stroke:0}
+.captured .taken.white{color:#fff!important}
+.captured .taken.black{color:#111!important}
 .material{display:block;color:var(--gold);font-size:10px;margin-top:4px;min-height:14px}
 .draw-prompt{margin-top:10px;padding:12px;background:#3c4b43;border:1px solid #61d6a555;border-radius:13px;font-size:12px;text-align:center}
 .draw-prompt>div{display:flex;gap:8px;margin-top:9px}
@@ -36,9 +36,9 @@ body{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 12px calc(22px
 .light{background:#eeeccf}.dark{background:#78965a}
 .square.selected{box-shadow:inset 0 0 0 4px #f2c94c}
 .square.last{background-image:linear-gradient(#f2c94c55,#f2c94c55)}
-.square .piece{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:clamp(35px,9.5vw,64px);font-weight:400;line-height:1;position:relative;z-index:1;filter:drop-shadow(0 2px 1px #0005);-webkit-text-stroke:.35px #222}
-.square .white{color:#fffdf4;text-shadow:0 2px 1px #26332a,0 0 2px #26332a;-webkit-text-stroke:.6px #465448}
-.square .black{color:#202723;text-shadow:0 1px 0 #f4f0dc,0 2px 2px #0008;-webkit-text-stroke:.4px #f4f0dc}
+.square .piece{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:clamp(35px,9.5vw,64px);font-weight:400;line-height:1;position:relative;z-index:1;filter:none;text-shadow:none;-webkit-text-stroke:0;paint-order:normal}
+.square .white{color:#fff!important;text-shadow:none!important;-webkit-text-stroke:0!important;filter:none}
+.square .black{color:#111!important;text-shadow:none!important;-webkit-text-stroke:0!important;filter:none}
 .square .coord{position:absolute;font:700 9px system-ui;opacity:.65}
 .square .rank{left:4px;top:3px}.square .file{right:4px;bottom:2px}
 .light .coord{color:#536b5b}.dark .coord{color:#e9e5d8}
